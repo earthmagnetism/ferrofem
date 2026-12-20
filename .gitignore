@@ -1,0 +1,26 @@
+# Packaging and local environments
+.venv/
+venv/
+build/
+dist/
+*.egg-info/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+.ipynb_checkpoints/
+.DS_Store
+.env
+.env.*
+
+# Local runs. The small FORC regression files in benchmarks are versioned.
+quickstart_out/
+sweep_logs/
+results/
+*.log
+*.vtu
+*.pvd
+*.vtk
+*.h5
+*.npy

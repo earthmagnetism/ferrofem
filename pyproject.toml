@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ferrofem"
+version = "0.1.0"
+description = "Batched GPU/CPU finite-element/boundary-element micromagnetics for isolated and interacting grains."
+license = "MIT"
+authors = [{name = "Xiang Zhao", email = "sungchao@gmail.com"}]
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = [
+    "numpy>=1.23",
+    "scipy>=1.10",
+]
+
+[project.urls]
+Repository = "https://github.com/earthmagnetism/ferrofem"
+Documentation = "https://github.com/earthmagnetism/ferrofem/blob/main/docs/USER_MANUAL.md"
+Issues = "https://github.com/earthmagnetism/ferrofem/issues"
+
+[project.optional-dependencies]
+gpu = ["torch>=2.0"]
+plot = ["matplotlib>=3.7"]
+dev = ["pytest>=7.0"]
+figures = ["matplotlib>=3.7", "pandas>=1.5"]
+
+[tool.setuptools.packages.find]
+include = ["ferrofem*"]

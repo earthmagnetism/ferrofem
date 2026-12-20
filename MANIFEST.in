@@ -1,0 +1,17 @@
+include CITATION.cff docs/VALIDATION.md
+include examples/cuda/*.py examples/cuda/reference/*.json examples/cuda/reference/*.csv
+include LICENSE README.md docs/USER_MANUAL.md
+include examples/quickstart_cpu.py
+include examples/reference/*.csv
+include examples/reference/constraints-macos-arm64.txt
+include tests/*.py
+include merrill_patches/*.patch merrill_patches/*.sh merrill_patches/README.md
+include benchmarks/forc_sampling.py benchmarks/forc_guard.py
+include benchmarks/colab_plate_cluster.py benchmarks/colab_plate_cluster_nonint_control.py
+# Only the FORC regression inputs and references, never the full state archives.
+include benchmarks/mumag/forc_v3_colab/FORC_v3/9c331f44a581/coupled/checked_68e57889c1486126d7db/forc_cluster30_t4_o4.npz
+include benchmarks/mumag/forc_v3_colab/FORC_v3/9c331f44a581/control/checked_7d52be205b92ff631ace/forc_cluster30_nonint_o4.npz
+include benchmarks/mumag/forc_v3_colab/FORC_v3/9c331f44a581/control/checked_7d52be205b92ff631ace/summary_cluster30_nonint_control.json
+include benchmarks/mumag/cluster100_o1/86800_o1/forc_cluster100_o1.npz
+include benchmarks/mumag/cluster100_o1/173600_o1/forc_cluster200_o1.npz
+include benchmarks/mumag/cluster100_o1/347200_o1/forc_cluster400_o1.npz

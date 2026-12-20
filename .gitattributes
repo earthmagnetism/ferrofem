@@ -1,0 +1,5 @@
+# Preserve patch context, including trailing spaces needed by patch.
+*.patch -whitespace -text
+*.csv -text -whitespace
+*.npz binary
+*.sh text eol=lf

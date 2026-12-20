@@ -1,0 +1,47 @@
+{
+  "archive_sha256": "6e744988e2f79d88850eb7174b4df3b45636f65d5cab67460700a21fc7dc1352",
+  "environment": {
+    "python": "3.13.18 (main, Oct 26 2026, 15:28:15) [GCC 13.3.0]",
+    "torch": "2.14.1+cu130",
+    "numpy": "2.4.6",
+    "scipy": "1.16.3",
+    "cuda": "13.0",
+    "hardware": "Tesla T4",
+    "wheel_sha256": "6a24f61847f49eb6cf0ae76802fccb12b2480c3f2614df1fec4cdbf0c3329568"
+  },
+  "tests": {
+    "tests/test_gpu_backend.py": "PASS",
+    "tests/test_release_batch.py": "PASS",
+    "gpu_htst.py": "PASS",
+    "section4.py": "PASS"
+  },
+  "htst_max_relative_error": {
+    "lambda_plus": 5.850875339774575e-13,
+    "f0_Hz": 1.4422907312905409e-12,
+    "omega_0": 1.819100425848319e-12
+  },
+  "section4": {
+    "calls": 41,
+    "accepted": 246,
+    "first_pass": 245,
+    "zero_primary_iterations": 65,
+    "max_final_rms": 0.0009992009422784124,
+    "continuations": [
+      {
+        "call": "21",
+        "stage": "+0 mT",
+        "column_id": "5",
+        "plate": "-1",
+        "Bx_T": "0.0",
+        "By_T": "0.0",
+        "Bz_T": "0.0",
+        "iterations": "4000",
+        "first_rms": "0.0035191683059891585",
+        "extra_iterations": "635",
+        "final_rms": "0.0004957244727085196",
+        "tol": "0.001",
+        "accepted": "1"
+      }
+    ]
+  }
+}

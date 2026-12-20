@@ -1,0 +1,207 @@
+--- a/src/data/Material_Parameters.f90
++++ b/src/data/Material_Parameters.f90
+@@ -714,15 +714,15 @@
+       Tlim = -200
+ 
+       ! Do Spontaneous Magnetization
+-      if (Tnorm <= 1.0346) then
++      if (Tnorm <= 1.0346_dp) then
+          ! -20.09C <= T <= Tc
+-         Ms = 1e5*(4.8944*Tnorm**4.0833e-1)
+-      elseif ((1.0346 < Tnorm) .and. (Tnorm <= 1.3296)) then
++         Ms = 1e5_dp*(4.8944_dp*Tnorm**4.0833e-1_dp)
++      elseif ((1.0346_dp < Tnorm) .and. (Tnorm <= 1.3296_dp)) then
+          ! -191.16C <= T < -20.09C
+-         Ms = 1e5*(-1.8774e1*Tnorm**2 + 4.1848e1*Tnorm-1.8237e1)
+-      elseif ((1.3296 < Tnorm) .and. (T >= Tlim)) then
++         Ms = 1e5_dp*(-1.8774e1_dp*Tnorm**2 + 4.1848e1_dp*Tnorm-1.8237e1_dp)
++      elseif ((1.3296_dp < Tnorm) .and. (T >= Tlim)) then
+          ! Tlim <= T < -191.16C
+-         Ms = 1e5*(6.1874e1*Tnorm-7.8053e1)
++         Ms = 1e5_dp*(6.1874e1_dp*Tnorm-7.8053e1_dp)
+       else
+          Ms = 0;
+          !Print*, 'Ms = ', Ms
+@@ -730,9 +730,9 @@
+ 
+       ! Do Exchange
+       if (T >= 19) then
+-         Aex = 1e-11*(1.3763*Tnorm**6.6809e-1)
++         Aex = 1e-11_dp*(1.3763_dp*Tnorm**6.6809e-1_dp)
+       elseif ((T < 19) .and. (T >= Tlim)) then
+-         Aex = 1e-11*(6.8003e-10*Ms**1.6356)
++         Aex = 1e-11_dp*(6.8003e-10_dp*Ms**1.6356_dp)
+       else
+          Aex = 0
+          !Print*, 'Aex = ', Aex
+@@ -740,7 +740,7 @@
+ 
+       ! Do K1 anisotropy
+       if ((T <= TC) .and. (T > -153)) then
+-         K1 = 1e4*(1.4951e1*Tnorm**6 - 3.2908e1*Tnorm**5 + 2.3098e1*Tnorm**4 - 6.5297*Tnorm**3)
++         K1 = 1e4_dp*(1.4951e1_dp*Tnorm**6 - 3.2908e1_dp*Tnorm**5 + 2.3098e1_dp*Tnorm**4 - 6.5297_dp*Tnorm**3)
+       elseif ((T <= -153) .and. (T >= Tlim)) then
+          ! Below verwey-set explicitly to zero
+          K1 = 0;
+@@ -751,7 +751,7 @@
+ 
+       ! Do K2 anisotropy
+       if ((T <= TC) .and. (T > -153)) then
+-         K2 = 1e4*(1.3976*Tnorm**6 - 1.7253*Tnorm**5)
++         K2 = 1e4_dp*(1.3976_dp*Tnorm**6 - 1.7253_dp*Tnorm**5)
+       elseif ((T <= -153) .and. (T >= Tlim)) then
+          ! Below verwey-set explicitly to zero
+          K2 = 0;
+@@ -766,7 +766,7 @@
+          Ka = 0;
+       elseif ((T <= -153) .and. (T >= Tlim)) then
+          ! Below verwey
+-         Ka = 1e4*(3.1097e2*Tnorm**3 - 1.3722e3*Tnorm**2 + 2.0167e3*Tnorm-9.6172e2)
++         Ka = 1e4_dp*(3.1097e2_dp*Tnorm**3 - 1.3722e3_dp*Tnorm**2 + 2.0167e3_dp*Tnorm-9.6172e2_dp)
+       else
+          Ka = 0
+          !Print*, 'Ka = ', Ka
+@@ -778,7 +778,7 @@
+          Kaa = 0;
+       elseif ((T <= -153) .and. (T >= Tlim)) then
+          ! Below verwey
+-         Kaa = 1.61e4
++         Kaa = 1.61e4_dp
+       else
+          Kaa = 0
+          !Print*, 'Kaa = ', Kaa
+@@ -790,7 +790,7 @@
+          Kb = 0;
+       elseif ((T <= -153) .and. (T >= Tlim)) then
+          ! Below verwey
+-         Kb = 1e4*(-3.1822e2*Tnorm**3 + 1.4205e3*Tnorm**2 - 2.1128e3*Tnorm+1.0508e3)
++         Kb = 1e4_dp*(-3.1822e2_dp*Tnorm**3 + 1.4205e3_dp*Tnorm**2 - 2.1128e3_dp*Tnorm+1.0508e3_dp)
+       else
+          Kb = 0
+          !Print*, 'Kb = ', Kb
+@@ -802,7 +802,7 @@
+          Kbb = 0;
+       elseif ((T <= -153) .and. (T >= Tlim)) then
+          ! Below verwey
+-         Kbb = 1e4*(1.9377e2*Tnorm**3 - 7.9607e2*Tnorm**2 + 1.0923e3*Tnorm-4.9841e2)
++         Kbb = 1e4_dp*(1.9377e2_dp*Tnorm**3 - 7.9607e2_dp*Tnorm**2 + 1.0923e3_dp*Tnorm-4.9841e2_dp)
+       else
+          Kbb = 0
+          !Print*, 'Kbb = ', Kbb
+@@ -814,7 +814,7 @@
+          Kab = 0;
+       elseif ((T <= -153) .and. (T >= Tlim)) then
+          ! Below verwey
+-         Kab = 7.01e4
++         Kab = 7.01e4_dp
+       else
+          Kab = 0
+          !Print*, 'Kab = ', Kab
+@@ -826,7 +826,7 @@
+          Ku = 0;
+       elseif ((T <= -153) .and. (T >= Tlim)) then
+          ! Below verwey
+-         Ku = 1e4*(-1.2183e2*Tnorm**2 + 3.5410e2*Tnorm-2.5521e2)
++         Ku = 1e4_dp*(-1.2183e2_dp*Tnorm**2 + 3.5410e2_dp*Tnorm-2.5521e2_dp)
+       else
+          Ku = 0
+          !Print*, 'Ku = ', Ku
+@@ -838,20 +838,20 @@
+       if ((T <= TC) .and. (T > -153)) then
+          ! Above verwey
+          anisform = ANISFORM_CUBIC
+-         Kd = mu*maxval(Ms)*maxval(Ms)*0.5
++         Kd = mu*maxval(Ms)*maxval(Ms)*0.5_dp
+          LambdaEx = sqrt(Aex(maxloc(Ms, 1))/Kd)
+          QHardness = K1(maxloc(Ms, 1))/Kd
+          !LamdaS from Moskowitz: Magneostriction in Magnetite and Titanomagnetite
+          ! JGR 98, 359-371, 1993
+-         LamdaS = (47.455+0.013836*T - 5.9357e-4*T**2 + 1.4976e-6*T**3 &
+-                   - 1.5043e-9*T**4 + 3.0251e-13*T**5)*1.0e-6
+-         write(*, *) 'Ms, Aex, K1, K2, lambda_s, Lex(nm)  = ', Ms, Aex, K1, K2, LamdaS, LambdaEx*1e9
++         LamdaS = (47.455_dp+0.013836_dp*T - 5.9357e-4_dp*T**2 + 1.4976e-6_dp*T**3 &
++                   - 1.5043e-9_dp*T**4 + 3.0251e-13_dp*T**5)*1.0e-6_dp
++         write(*, *) 'Ms, Aex, K1, K2, lambda_s, Lex(nm)  = ', Ms, Aex, K1, K2, LamdaS, LambdaEx*1e9_dp
+       elseif ((T <= -153) .and. (T >= Tlim)) then
+          ! Below verwey
+          anisform = ANISFORM_MONOCLINIC
+          LambdaEx = sqrt(Aex(maxloc(Ms, 1))/Kd)
+          QHardness = Ka(maxloc(Ms, 1))/Kd
+-         write(*, *) 'Ms, Aex, Ka, Kaa, Kb, Kbb, Kab, Ku, Lex(nm) = ', Ms, Aex, Ka, Kaa, Kb, Kbb, Kab, Ku, LambdaEx*1e9
++         write(*, *) 'Ms, Aex, Ka, Kaa, Kb, Kbb, Kab, Ku, Lex(nm) = ', Ms, Aex, Ka, Kaa, Kb, Kbb, Kab, Ku, LambdaEx*1e9_dp
+       else
+          ! Out of temperature range
+          anisform = ANISFORM_CUBIC
+@@ -881,20 +881,20 @@
+       if (T <= TC) then
+          anisform = ANISFORM_CUBIC
+ 
+-         Aex = -1.8952e-12 + (3.0657e-13)*T - (1.599e-15)*(T**2) + (4.0151e-18)*(T**3) &
+-               - (5.3728e-21)*(T**4) + (3.6501e-24)*(T**5) - (9.9515e-28)*(T**6)
++         Aex = -1.8952e-12_dp + (3.0657e-13_dp)*T - (1.599e-15_dp)*(T**2) + (4.0151e-18_dp)*(T**3) &
++               - (5.3728e-21_dp)*(T**4) + (3.6501e-24_dp)*(T**5) - (9.9515e-28_dp)*(T**6)
+ 
+-         Ms = 1.75221e6 - (1.21716e3)*T + (33.3368)*(T**2) - (0.363228)*(T**3) + (1.96713e-3)*(T**4) &
+-              - (5.98015e-6)*(T**5) + (1.06587e-8)*(T**6) - (1.1048e-11)*(T**7) + (6.16143e-15)*(T**8) &
+-              - (1.42904e-18)*(T**9)
++         Ms = 1.75221e6_dp - (1.21716e3_dp)*T + (33.3368_dp)*(T**2) - (0.363228_dp)*(T**3) + (1.96713e-3_dp)*(T**4) &
++              - (5.98015e-6_dp)*(T**5) + (1.06587e-8_dp)*(T**6) - (1.1048e-11_dp)*(T**7) + (6.16143e-15_dp)*(T**8) &
++              - (1.42904e-18_dp)*(T**9)
+ 
+          ! 4 Sept 2016: k1 is derived from fig 7.24 in Culity And Graham 'Intro to magnetic materials 2011.
+          ! however the data is form Honda et al 1928. More recent measurements give room temp vales a bit higher (Graham 1958)
+          ! so we scale the temperature dependent values below to give yield the more recent value 4.8e4 at room temp.
+ 
+-         k1 = 54967.1+44.2946*T - 0.426485*(T**2) + 0.000811152*(T**3) - (1.07579e-6)*(T**4) &
+-              + (8.83207e-10)*(T**5) - (2.90947e-13)*(T**6)
+-         k1 = k1*(480.0/456.0)
++         k1 = 54967.1_dp+44.2946_dp*T - 0.426485_dp*(T**2) + 0.000811152_dp*(T**3) - (1.07579e-6_dp)*(T**4) &
++              + (8.83207e-10_dp)*(T**5) - (2.90947e-13_dp)*(T**6)
++         k1 = k1*(480.0_dp/456.0_dp)
+          ! older slightly less accurate value below
+          !               k1 = 56645.8+10.655*T - 0.215214*(T**2) + 0.000212721*(T**3) - (2.24971e-7)*(T**4) &
+          !                  + (2.90075e-10)*(T**5) - (1.29527e-13)*(T**6)
+@@ -903,25 +903,30 @@
+          ! k2 for iron is included here agin form observations from fig7.24 in Culity and Graham. However more recent
+          ! measurements by Graham 1958 show the value at least 100 times smaller than Honda et al 1928. Presently we
+          ! recommend that K2 = 0 for iron at all temperatures
+-         K2 = 0.0
+-         if (T > 282 .and. T <= 379) K2 = 194200.+306.864*(-282.663+T) - 0.00630088*(-282.663+T)**3
+-         if (T > 379 .and. T <= 480) K2 = 218100.+132.229*(-378.781+T) - 1.81688*(-378.781+T)**2+0.0041246*(-378.781+T)**3
+-         if (T > 480 .and. T <= 576) K2 = 217100.-109.287*(-480.43+T) - 0.559099*(-480.43+T)**2-0.0137673*(-480.43+T)**3
+-         if (T > 576 .and. T <= 680) K2 = 189400.-595.383*(-576.221+T) - 4.51544*(-576.221+T)**2+0.0227715*(-576.221+T)**3
+-         if (T > 680 .and. T <= 777) k2 = 104700.-798.569*(-679.664+T) + 2.55121*(-679.664+T)**2-0.00495542*(-679.664+T)**3
+-         if (T > 777 .and. T <= 877) K2 = 46400.-441.912*(-777.388+T) + 1.09842*(-777.388+T)**2-0.00368236*(-777.388+T)**3
++         K2 = 0.0_dp
++         if (T > 282 .and. T <= 379) K2 = 194200._dp+306.864_dp*(-282.663_dp+T) - 0.00630088_dp*(-282.663_dp+T)**3
++         if (T > 379 .and. T <= 480) K2 = 218100._dp+132.229_dp*(-378.781_dp+T) &
++               - 1.81688_dp*(-378.781_dp+T)**2+0.0041246_dp*(-378.781_dp+T)**3
++         if (T > 480 .and. T <= 576) K2 = 217100._dp-109.287_dp*(-480.43_dp+T) &
++               - 0.559099_dp*(-480.43_dp+T)**2-0.0137673_dp*(-480.43_dp+T)**3
++         if (T > 576 .and. T <= 680) K2 = 189400._dp-595.383_dp*(-576.221_dp+T) &
++               - 4.51544_dp*(-576.221_dp+T)**2+0.0227715_dp*(-576.221_dp+T)**3
++         if (T > 680 .and. T <= 777) k2 = 104700._dp-798.569_dp*(-679.664_dp+T) &
++               + 2.55121_dp*(-679.664_dp+T)**2-0.00495542_dp*(-679.664_dp+T)**3
++         if (T > 777 .and. T <= 877) K2 = 46400._dp-441.912_dp*(-777.388_dp+T) &
++               + 1.09842_dp*(-777.388_dp+T)**2-0.00368236_dp*(-777.388_dp+T)**3
+ 
+-         Kd = mu*maxval(Ms)*maxval(Ms)*0.5
++         Kd = mu*maxval(Ms)*maxval(Ms)*0.5_dp
+          LambdaEx = sqrt(Aex(maxloc(Ms, 1))/Kd)
+          QHardness = K1(maxloc(Ms, 1))/Kd
+-         write (*, *) 'Ms, Aex, k1, k2, Lex(nm) = ', Ms, Aex, K1, K2, LambdaEx*1e9
++         write (*, *) 'Ms, Aex, k1, k2, Lex(nm) = ', Ms, Aex, K1, K2, LambdaEx*1e9_dp
+       else
+          write (*, *) 'Warning:: Iron material constants for T > 1044 deg Celsius are ZERO T=', TCelsius
+          anisform = ANISFORM_CUBIC
+-         Aex = 0.
+-         Ms = 0.
+-         K1 = 0.
+-         K2 = 0.
++         Aex = 0._dp
++         Ms = 0._dp
++         K1 = 0._dp
++         K2 = 0._dp
+       end if
+    end subroutine Iron
+ 

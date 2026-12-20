@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: "If you use ferrofem, please cite the software version used in your calculations."
+type: software
+title: "ferrofem: batched GPU finite-element/boundary-element micromagnetics for isolated and interacting grains"
+version: "0.1.0"
+authors:
+  - family-names: Zhao
+    given-names: Xiang
+    orcid: "https://orcid.org/0000-0002-1168-3439"
+repository-code: "https://github.com/earthmagnetism/ferrofem"
+license: MIT
+abstract: >-
+  ferrofem simulates magnetic grains with a finite-element/boundary-element
+  formulation of micromagnetics. It advances independent field histories in
+  batches on CPUs and GPUs and supports hysteresis and first-order reversal
+  curves for isolated grains and magnetostatically coupled assemblies.
+keywords:
+  - micromagnetics
+  - rock magnetism
+  - paleomagnetism
+  - finite elements
+  - boundary elements
+  - first-order reversal curves
+  - GPU computing

@@ -1,0 +1,115 @@
+"""ferrofem: batched GPU/CPU finite-element/boundary-element micromagnetics for isolated and interacting grains."""
+
+from .mesh import TetMesh, read_pat, make_cube_mesh, make_sphere_mesh, make_disk_mesh, merge_meshes
+from .fem import FEMOperators, assemble_fem
+from .bem import lindholm_panel_weights, assemble_bem
+from .demag import DemagSolver
+from .model import (
+    FerroFEM,
+    normalize,
+    tangent_basis,
+    euler_to_rotation,
+    stress_tensor_from_voigt,
+    uniaxial_stress_tensor,
+)
+from .htst import (
+    HTSTResult,
+    compute_htst,
+    compute_htst_multi_alpha,
+    compute_lambda_plus,
+    assemble_dense_riemann_hessian,
+    melnikov_meshkov_turnover,
+    ferrimag_effective_params,
+)
+from .gpu import (
+    make_model,
+    has_cuda,
+    recommended_gpu_precision,
+    TorchFerroFEM,
+    PureGPUBatchedSolver,
+    MatrixFreeHybridGPUSolver,
+    auto_greens_max_n,
+)
+from .llg import LLGTrajectory, effective_field_T, llg_rhs, integrate_llg, integrate_langevin_llg
+from .efollow import follow, chart_ops, lowest_modes
+from .backend import FerroFEMBackend
+from .viz import (
+    compute_field_diagnostics,
+    extract_vortex_core,
+    compute_imaging_maps,
+    trace_magnetization_streamlines,
+    trace_stray_field_lines,
+    export_vtu,
+    export_vtu_series,
+    export_html,
+)
+from .materials import (
+    iron,
+    magnetite,
+    hematite,
+    titanomagnetite,
+    pyrrhotite,
+    greigite,
+    permalloy,
+    cobalt,
+    MU0,
+    KB,
+    GAMMA_E,
+)
+
+__all__ = [
+    "TetMesh",
+    "read_pat",
+    "make_cube_mesh",
+    "make_sphere_mesh",
+    "make_disk_mesh",
+    "merge_meshes",
+    "FEMOperators",
+    "assemble_fem",
+    "lindholm_panel_weights",
+    "assemble_bem",
+    "DemagSolver",
+    "FerroFEM",
+    "normalize",
+    "tangent_basis",
+    "HTSTResult",
+    "compute_htst",
+    "compute_lambda_plus",
+    "assemble_dense_riemann_hessian",
+    "melnikov_meshkov_turnover",
+    "ferrimag_effective_params",
+    "make_model",
+    "has_cuda",
+    "recommended_gpu_precision",
+    "TorchFerroFEM",
+    "PureGPUBatchedSolver",
+    "MatrixFreeHybridGPUSolver",
+    "auto_greens_max_n",
+    "LLGTrajectory",
+    "effective_field_T",
+    "llg_rhs",
+    "integrate_llg",
+    "follow",
+    "chart_ops",
+    "lowest_modes",
+    "FerroFEMBackend",
+    "compute_field_diagnostics",
+    "extract_vortex_core",
+    "compute_imaging_maps",
+    "trace_magnetization_streamlines",
+    "trace_stray_field_lines",
+    "export_vtu",
+    "export_vtu_series",
+    "export_html",
+    "iron",
+    "magnetite",
+    "hematite",
+    "titanomagnetite",
+    "pyrrhotite",
+    "greigite",
+    "permalloy",
+    "cobalt",
+    "MU0",
+    "KB",
+    "GAMMA_E",
+]
