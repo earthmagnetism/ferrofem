@@ -99,6 +99,38 @@ def test_block_diagonal_matches_isolated_models():
         assert np.linalg.norm(g - g_ref) <= 1e-10 * max(np.linalg.norm(g_ref), 1.0)
 
 
+def test_control_rechecks_parity():
+    """The control must still detect a known energy error after a successful check."""
+    import sys
+    from pathlib import Path
+    from unittest.mock import patch
+    import torch
+    from ferrofem.forc import CheckedSweep
+    from ferrofem.multigrain import BlockDiagonalNonIntGPUSolver
+
+    root = Path(__file__).resolve().parents[1]
+    with patch.object(sys, "path", [str(root), *sys.path]):
+        from benchmarks import colab_plate_cluster_nonint_control as control
+        from benchmarks import forc_guard
+
+    assert control.BlockDiagonalNonIntGPUSolver is BlockDiagonalNonIntGPUSolver
+    assert forc_guard.CheckedSweep is CheckedSweep
+    mesh = make_cube_mesh(12e-9, 2)
+    solver = control.BlockDiagonalNonIntGPUSolver(
+        [mesh, mesh], [np.eye(3), np.eye(3)], torch.device("cpu"), precision="fp64"
+    )
+    assert solver.verify_parity()["max_rel_dE"] < 1e-10
+    evaluate = solver.eg_batch
+
+    def shifted_energy(*args):
+        energy, *gradient = evaluate(*args)
+        return (energy + energy.abs().clamp_min(1.0), *gradient)
+
+    with patch.object(solver, "eg_batch", shifted_energy):
+        assert solver.verify_parity()["max_rel_dE"] > 0.9
+    assert solver.verify_parity()["max_rel_dE"] < 1e-10
+
+
 def test_checked_sweep_accepts_and_logs():
     import torch
     from ferrofem.forc import CheckedSweep
