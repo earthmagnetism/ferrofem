@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
-"""3D Chaotic Stacked Plate/Hexagonal Magnetite Cluster — Exact GJK Zero-Overlap + GPU Loop & FORC.
+"""Hysteresis loops and FORCs of a cluster of interacting magnetite platelets.
 
-Builds a dense, chaotically stacked 3D agglomerate of 20-45 thin hexagonal (or circular)
-magnetite platelets (resembling Thermobacter TOR39 SEM clusters in Roberts et al., 2017, Fig. 5d-f)
-with **mathematically guaranteed zero overlap** via 3D GJK convex-hull collision detection and
-ballistic ray compaction (producing realistic face-to-face stacks, T-junctions, and tilted plates).
+Packs thin hexagonal or circular platelets one at a time along random rays. A GJK
+test on the convex hulls keeps them apart by at least `min_gap_nm`. The shapes follow
+the magnetite platelets in Roberts et al. (2017, Fig. 5d-f).
 
-Runs on both Colab T4 (16 GB VRAM) and A100 (40/80 GB VRAM):
+Presets for a Colab T4 (16 GB) and A100 (80 GB):
   - Preset `cluster24_t4`: 24 hex plates (D=180-250 nm, h=35-48 nm, n_rad=8, n_z=3 -> 868 nodes/plate,
     N=20,832, G_sym=3.23 GB, ~5 GB peak VRAM on T4).
   - Preset `cluster30_t4`: 30 hex plates (D=180-250 nm, h=35-48 nm, n_rad=8, n_z=3 -> 868 nodes/plate,
@@ -90,9 +89,7 @@ def _auto_greens_max_n_cluster(requested: int, precision: str = "fp64") -> int:
     return int(18000 * scale)
 
 
-# ---------------------------------------------------------------------------
-# Exact 3D GJK Convex-Polytope Collision Detection for Thin Platelets
-# ---------------------------------------------------------------------------
+# GJK collision test for convex platelets
 
 def _plate_hull_vertices(radius: float, half_h: float, n_sides: int = 6) -> np.ndarray:
     """Return (2*n_sides, 3) convex hull vertices of a prism in local coordinates."""
@@ -160,7 +157,7 @@ def _handle_simplex(simplex: list[np.ndarray], d: np.ndarray) -> tuple[bool, lis
 
 
 def gjk_intersect(pts_a: np.ndarray, pts_b: np.ndarray, max_iter: int = 40) -> bool:
-    """Exact 3D GJK intersection test between two convex point clouds."""
+    """Return True if the convex hulls of two point sets intersect (GJK)."""
     d = pts_b.mean(axis=0) - pts_a.mean(axis=0)
     if np.dot(d, d) < 1e-24:
         return True
@@ -216,11 +213,10 @@ def build_chaotic_plate_cluster(
     n_rays: int = 10,
     seed: int = 202612,
 ):
-    """Build a dense, chaotically stacked 3D cluster of non-overlapping magnetite platelets.
+    """Pack non-overlapping platelets and return the merged mesh and packing data.
 
-    Uses ballistic ray compaction + exact 3D GJK on inflated convex hulls (padded by 0.5*min_gap)
-    so platelets pile up into realistic face-to-face stacks and tilted T-junctions with
-    strictly zero overlap.
+    Each platelet moves inwards along random rays until its hull, inflated by half of
+    `min_gap_nm`, touches another. The position nearest the centre of the cluster is kept.
     """
     rng = np.random.default_rng(seed)
     base_unit = make_disk_mesh(1.0, 1.0, n_rad=n_rad, n_z=n_z, shape=shape)
@@ -243,7 +239,7 @@ def build_chaotic_plate_cluster(
         H_half = 0.5 * h_m
         Q = _random_rotation(rng, flatten_bias=flatten_bias)
 
-        # Scaled & rotated FEM mesh centered at local origin
+        # Scale and rotate the mesh about the local origin
         c = base_unit.coords.copy()
         c[:, 0] *= d_m
         c[:, 1] *= d_m
@@ -251,7 +247,7 @@ def build_chaotic_plate_cluster(
         c = c @ Q.T
         g = build_tet_mesh(c, base_unit.tets.copy())
 
-        # Inflated convex hull for exact >= min_gap_nm GJK collision check
+        # Hull inflated by half the minimum gap
         hull_local = _plate_hull_vertices(R_m + half_gap, H_half + half_gap, n_sides=n_sides)
         hull_rot = hull_local @ Q.T
         br = float(math.sqrt((R_m + half_gap) ** 2 + (H_half + half_gap) ** 2))
@@ -282,13 +278,13 @@ def build_chaotic_plate_cluster(
             for _ in range(n_rays):
                 ray = rng.standard_normal(3)
                 ray /= np.linalg.norm(ray)
-                # Aim slightly off-center toward a random existing plate or COM for natural interlocking
+                # Aim at the centre of the cluster (60%) or at a random platelet
                 anchor = com if rng.random() < 0.6 else c_arr[int(rng.integers(0, len(c_arr)))]
 
                 lo, hi = 0.0, t_outer
                 while _collides(anchor + hi * ray):
                     hi *= 1.5
-                # Binary search to ~1 nm precision
+                # Bisect the distance along the ray
                 for _ in range(22):
                     mid = 0.5 * (lo + hi)
                     if _collides(anchor + mid * ray):
@@ -311,7 +307,7 @@ def build_chaotic_plate_cluster(
         heights_nm.append(h_m * 1e9)
         rotations.append(Q)
 
-    # Strict post-placement verification across all pairs
+    # Check all pairs again
     n_overlaps = 0
     for i in range(n_plates):
         for j in range(i + 1, n_plates):
@@ -323,10 +319,9 @@ def build_chaotic_plate_cluster(
     shifts = [tuple(p.tolist()) for p in centers]
     mesh = merge_meshes(plates, shifts=shifts)
 
-    # Compute cluster packing metrics
     total_mag_vol = float(mesh.total_volume)
     c_all = np.asarray(centers, dtype=np.float64)
-    # Bounding sphere of cluster
+    # Bounding sphere, for the packing fraction
     max_extent = 0.0
     for p, br in zip(centers, bound_r):
         max_extent = max(max_extent, float(np.linalg.norm(p - c_all.mean(axis=0))) + br)
@@ -354,7 +349,7 @@ def build_chaotic_plate_cluster(
 
 
 def plot_cluster_3d(name: str, info: dict, out_png: Path) -> str:
-    """Render actual 3D shaded hexagonal/disk platelets from two views (oblique & top-down SEM style)."""
+    """Draw the platelets from an oblique view and from above."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -665,9 +660,8 @@ def run_cluster_suite(
     else:
         use_matrix_free = mesh.n_nodes > max_n
 
-    # In matrix_free mode, build FerroFEM on CPU so no duplicate GPU BEM buffers or G_sym are allocated.
-    # In mixed greens mode, pass gpu_greens_max_n=1 so BEM is GPU-accelerated for fast G_sym build without
-    # allocating an extra FP64 G_sym_t copy on GPU before PureGPUBatchedSolver uploads FP32 G_sym.
+    # Matrix-free: build the model on the CPU to avoid a second copy of the operators on the GPU.
+    # Dense mixed precision: gpu_greens_max_n=1 avoids an extra FP64 copy of G_sym on the GPU.
     model = make_model(
         mesh,
         base_mat,
@@ -838,7 +832,7 @@ def run_cluster_suite(
                     ld["M_asc"].mean(axis=0),
                 )
             if loop_avg_data is None:
-                print(f"[FORC pre-scan {name}] Running 3-axis loop (dB={min(loop_step_mT, 3.0)} mT) for Zhao (2014) equal-dM grid...", flush=True)
+                print(f"[FORC pre-scan {name}] Running 3-axis loop (dB={min(loop_step_mT, 3.0)} mT) for Zhao et al. (2015) equal-dM grid...", flush=True)
                 B_d_l, B_a_l, M_da_l, M_aa_l, loop_info = _compute_3axis_loops(min(loop_step_mT, 3.0))
                 summary["loops"] = loop_info
                 loop_avg_data = (B_d_l, M_da_l, B_a_l, M_aa_l)
@@ -1184,7 +1178,7 @@ def main():
     ap.add_argument("--b-max-mT", type=float, default=250.0)
     ap.add_argument("--loop-step-mT", type=float, default=5.0)
     ap.add_argument("--forc-step-mT", type=float, default=6.0, help="Uniform step if --forc-grid uniform")
-    ap.add_argument("--forc-grid", default="adaptive", choices=["adaptive", "irregular", "uniform"], help="Zhao (2014) equal-dM adaptive or uniform")
+    ap.add_argument("--forc-grid", default="adaptive", choices=["adaptive", "irregular", "uniform"], help="Zhao et al. (2015) equal-dM adaptive or uniform")
     ap.add_argument("--n-adaptive-pts", type=int, default=60)
     ap.add_argument("--min-step-mT", type=float, default=2.0)
     ap.add_argument("--max-step-mT", type=float, default=12.0)

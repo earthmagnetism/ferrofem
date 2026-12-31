@@ -47,7 +47,7 @@ def extract_cluster30_plates(
     flatten_bias: float = 0.25,
     seed: int = 202612,
 ):
-    """Build cluster30_t4 and split into its exact 30 isolated plate meshes + crystal rotations."""
+    """Rebuild the cluster30_t4 packing and return its platelet meshes and crystal rotations."""
     mesh, info = build_chaotic_plate_cluster(
         n_plates=n_plates,
         d_range_nm=d_range_nm,
@@ -342,7 +342,7 @@ def plot_side_by_side_comparison(
 
     fig.suptitle(
         f"30-Plate Hexagonal Magnetite Cluster (20 °C, $K_1+K_2$): Interacting vs. Non-Interacting FORC\n"
-        f"{n_revs} Zhao (2014) adaptive reversal curves (2 mT eval grid), {n_orient} Fibonacci 3D orientations, SF={sf}",
+        f"{n_revs} Zhao et al. (2015) adaptive reversal curves (2 mT eval grid), {n_orient} Fibonacci 3D orientations, SF={sf}",
         fontsize=12.0,
         y=1.01,
     )
@@ -372,7 +372,7 @@ def write_comparison_markdown(summary: dict, md_path: Path) -> None:
         "# 30-Plate Magnetite Cluster — Interacting vs. Non-Interacting FORC Comparison",
         "",
         f"- **Geometry**: 30 hexagonal magnetite platelets (`D=180-250 nm`, `h=35-48 nm`, `N=26,040` total / `868` per plate, `min_gap=6 nm`, `f_V=4.11%`, `0` overlaps)",
-        f"- **Protocol**: {summary['n_reversals']} Zhao (2014) adaptive reversal curves (`2 mT` eval grid), {summary['n_orient']} Fibonacci 3D field orientations, `magnetite(20.0)` ($K_1 + K_2$)",
+        f"- **Protocol**: {summary['n_reversals']} Zhao et al. (2015) adaptive reversal curves (`2 mT` eval grid), {summary['n_orient']} Fibonacci 3D field orientations, `magnetite(20.0)` ($K_1 + K_2$)",
         f"- **Non-Interacting Control Solver**: `BlockDiagonalNonIntGPUSolver` (`{summary['precision']}`, parity `rel_dE={summary['parity_check']['max_rel_dE']:.2e}`, `rel_dG={summary['parity_check']['max_rel_dG']:.2e}`)",
         f"- **Non-Interacting Control Runtime**: `{summary['wall_s']:.1f} s` (`{summary['wall_s']/60.0:.2f} min`) on `{summary['gpu_name']}` (peak VRAM `{summary['peak_vram_gb']:.2f} GB`)",
         "",
@@ -500,10 +500,10 @@ def main():
         dot = Mx * u_b[:, 0][None, None, :] + My * u_b[:, 1][None, None, :] + Mz * u_b[:, 2][None, None, :]
         return ((vols_3d * dot).sum(dim=1) / v_plate_2d).cpu().numpy()
 
-    # Sweep-level checkpoint (clean fresh run if none exists)
+    # Resume from the sweep checkpoint if there is one
     sweep_ckpt = out_dir / f"ckpt_nonint_blockdiag_o{n_orient}.npz"
     M_plates_orient = np.full((P, n_orient, K, K), np.nan, dtype=np.float64)
-    # State tensor layout for all (o_idx, rp) pairs flattened as col = o_idx * n_revs + rp
+    # Column of orientation o_idx and reversal rp: o_idx * n_revs + rp
     n_tot_revs = n_orient * n_revs
     col_o = np.repeat(np.arange(n_orient, dtype=np.int64), n_revs)
     col_rp = np.tile(np.arange(n_revs, dtype=np.int64), n_orient)
@@ -529,7 +529,7 @@ def main():
             print(f"[Warn] Ignoring unreadable checkpoint {sweep_ckpt}: {exc}", flush=True)
 
     if not resumed:
-        # 1. Saturate all 30 plates x 4 orientations simultaneously (1 call, B=4)
+        # 1. Saturation, one column per orientation
         o_all_t = torch.arange(n_orient, dtype=torch.long, device=dev)
         Mx = dirs_t[:, 0][None, None, :].expand(P, solver.Np, n_orient).contiguous()
         My = dirs_t[:, 1][None, None, :].expand(P, solver.Np, n_orient).contiguous()
@@ -545,7 +545,7 @@ def main():
         oy_d = perts_t[:, 1][None, None, :]
         oz_d = perts_t[:, 2][None, None, :]
 
-        # 2. Descending branch across all 30 plates x 4 orientations simultaneously (K calls, B=4)
+        # 2. Descending branch
         for i in range(K - 1, -1, -1):
             bv = (float(B_irreg[i]) * 1e-3) * dirs_t.T
             Mx, My, Mz, _ = checked(
@@ -581,7 +581,7 @@ def main():
                 cur_z=cur_z.cpu().numpy().astype(np.float32),
             )
 
-    # 3. Ascending FORC sweeps across all 30 plates x 4 orientations x active reversals simultaneously!
+    # 3. Return curves, all active reversals in batches
     t_sw0 = time.perf_counter()
     for s in range(start_sweep, max_offset + 1):
         active_cols = [c for c in range(n_tot_revs) if rev_indices[int(col_rp[c])] + s < K]
@@ -646,7 +646,7 @@ def main():
     wall_s = time.perf_counter() - t0
     _, peak_vram_gb = _gpu_vram_info()
 
-    # Orientation-average each plate, then volume-weighted ensemble average across all 30 plates
+    # Average over orientations, then over platelets weighted by volume
     M_plates_irreg = np.nanmean(M_plates_orient, axis=1)  # (P, K, K)
     weights = plate_vols / np.sum(plate_vols)
     M_nonint_irreg = np.tensordot(weights, M_plates_irreg, axes=(0, 0))

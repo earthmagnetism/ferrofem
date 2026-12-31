@@ -17,7 +17,7 @@ dependencies = [
 
 [project.urls]
 Repository = "https://github.com/earthmagnetism/ferrofem"
-Documentation = "https://github.com/earthmagnetism/ferrofem/blob/main/docs/USER_MANUAL.md"
+Documentation = "https://earthmagnetism.github.io/ferrofem/"
 Issues = "https://github.com/earthmagnetism/ferrofem/issues"
 
 [project.optional-dependencies]

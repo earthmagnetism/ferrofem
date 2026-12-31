@@ -54,3 +54,8 @@ Set: MaxRestarts = 50
 On sphere100 Fe590, K1 = 0, [111] seed: default 1169.98 kT; FTolerance 1e-11 with one restart 1169.93 kT; the
 settings above 1168.0659 kT, equal to the MERRILL energy of the ferrofem minimum (1168.0659 kT). ferrofem relaxed from
 the default MERRILL end state descends to the same ferrofem minimum (1168.0645 kT).
+
+## Licence
+
+MERRILL is distributed under the GNU Affero General Public License v3. The three `.patch` files in this folder contain
+parts of its source code and are distributed under that licence, not under the MIT licence of `ferrofem`.

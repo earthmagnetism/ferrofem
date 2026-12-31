@@ -6,10 +6,10 @@ calculations that need many energy minimisations along prescribed field historie
 first-order reversal curve (FORC) diagrams of grain assemblies, and runs them in batches on a GPU or on a CPU.
 
 The package accompanies the paper *ferrofem: batched GPU finite-element/boundary-element micromagnetics for
-isolated and interacting grains* (X. Zhao). Version 0.1.0 includes the solvers evaluated in the paper
+isolated and interacting grains* (X. Zhao and Y.-M. Chou). Version 0.1.0 includes the solvers evaluated in the paper
 and the additional methods in Sections 8–11 of the [user manual](docs/USER_MANUAL.md).
 
-[Quick start](#quick-start) · [User manual](docs/USER_MANUAL.md) · [Validation](docs/VALIDATION.md) · [Citation](CITATION.cff)
+[Documentation](https://earthmagnetism.github.io/ferrofem/) · [Quick start](#quick-start) · [User manual](docs/USER_MANUAL.md) · [Validation](docs/VALIDATION.md) · [Citation](CITATION.cff)
 
 ## What it does
 
@@ -25,7 +25,8 @@ and the additional methods in Sections 8–11 of the [user manual](docs/USER_MAN
   precision, on CUDA GPUs or CPUs.
 - **Per-state acceptance.** `ferrofem.forc.CheckedSweep` re-evaluates every relaxed state in double precision,
   continues any state that fails the stopping rule, writes a residual log, and stops before the field advances
-  if a state cannot be accepted.
+  if a state cannot be accepted. With the matrix-free solver, single precision acts on the change from a
+  double-precision reference state, so rounding errors shrink as a state converges.
 - **Interacting grains.** Exact boundary-element blocks for near pairs and dipole + quadrupole moments for
   distant pairs; `ferrofem.multigrain.BlockDiagonalNonIntGPUSolver` gives a matched non-interacting control.
 - **FORC tools.** Resampling of irregular reversal-curve data onto a regular grid without extrapolation and
@@ -117,7 +118,8 @@ are separate from this software distribution.
 
 ## Licence
 
-MIT, see [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE). The three `.patch` files in `merrill_patches/` contain parts of the MERRILL source
+code and are distributed under the GNU Affero General Public License v3, not under the MIT licence.
 
 ## Citation
 

@@ -24,9 +24,21 @@ def fingerprint(config, *arrays):
 
 
 class CheckedSweep:
-    def __init__(self, primary, verifier, folder, retry=4000):
+    """Relax a batch, test every state in double precision and continue those that fail.
+
+    With a mixed-precision and a double-precision `MatrixFreeHybridGPUSolver`, single precision acts on
+    the change from a reference state whose potential the verifier supplies. The reference is renewed
+    every `refresh` iterations, together with the residual test. `refresh=None` turns this off. Other
+    solver pairs do not use a reference. `maxit` limits the iterations before double-precision continuation.
+    """
+
+    def __init__(self, primary, verifier, folder, retry=4000, refresh=50):
         if verifier.precision!='fp64' or retry<1:
             raise ValueError('FP64 verifier and positive retry budget required')
+        if refresh is not None and refresh<1:
+            raise ValueError('refresh must be a positive number of iterations or None')
+        paired=all(hasattr(s,'_demag_potential_sym_batch') for s in (primary,verifier))
+        self.refresh=refresh if paired and primary.precision=='mixed' else None
         self.primary=primary
         self.verifier=verifier
         self.retry=retry
@@ -38,16 +50,48 @@ class CheckedSweep:
 
     def stats(self):
         return dict(session=self.session,log=self.log.name,calls=self.calls,states=self.states,
-                    retried=self.retries,extra_budget=self.retry,verifier=type(self.verifier).__name__)
+                    retried=self.retries,extra_budget=self.retry,refresh=self.refresh,verifier=type(self.verifier).__name__)
 
-    def residual(self,m,b):
+    def residual(self,m,b,return_demag=False):
         import torch
-        e,*g=self.verifier.eg_batch(*m,b)
+        demag=None
+        if return_demag:
+            e,*g,demag=self.verifier.eg_batch(*m,b,return_demag=True)
+        else:
+            e,*g=self.verifier.eg_batch(*m,b)
         dot=sum(x*y for x,y in zip(m,g))
         norm=sum(x*x for x in m)
         r=sum((y-dot*x)**2 for x,y in zip(m,g)).mean(dim=-2).sqrt()
         valid=torch.isfinite(e)&torch.isfinite(r)&((norm-1).abs().amax(dim=-2)<1e-9)
-        return torch.where(valid,r,torch.full_like(r,float('inf')))
+        r=torch.where(valid,r,torch.full_like(r,float('inf')))
+        return (r,demag) if return_demag else r
+
+    def _relax_with_reference(self,m,b,counts,*,tol,maxit,**kw):
+        """Mixed-precision descent in cycles. Returns the states and their double-precision residuals."""
+        import torch
+        scale=torch.rsqrt(sum(v*v for v in m).clamp_min(1e-30))
+        out=[v*scale for v in m]
+        first,reference=self.residual(out,b,return_demag=True)
+        active=torch.arange(b.shape[1],device=b.device)
+        used=0
+        while used<maxit:
+            left=(first[active]>=tol)&torch.isfinite(first[active])
+            active=active[left]
+            if not len(active):
+                break
+            state=[v[:,active].contiguous() for v in out]
+            field=b[:,active].contiguous()
+            reference=tuple(v[:,left].contiguous() for v in reference)
+            steps=min(self.refresh,maxit-used)
+            n=torch.zeros_like(counts[active])
+            *state,_=self.primary.relax_batch(*state,field,tol=.8*tol,maxit=steps,iteration_counts=n,
+                                              reference=reference,**kw)
+            counts[active]+=n
+            used+=steps
+            first[active],reference=self.residual(state,field,return_demag=True)
+            for v,new in zip(out,state):
+                v[:,active]=new
+        return out,first
 
     def __call__(self,x,y,z,b,*,context,ids=None,**kw):
         import torch
@@ -67,8 +111,12 @@ class CheckedSweep:
         if len(labels)!=x.shape[-1]:
             raise ValueError('Column count mismatch')
         counts=torch.zeros(x.shape[:-2]+(x.shape[-1],),device=x.device,dtype=torch.long)
-        *m,total=self.primary.relax_batch(x,y,z,b,iteration_counts=counts,**kw)
-        first=self.residual(m,b)
+        if self.refresh is None or not self.primary.use_demag:
+            *m,total=self.primary.relax_batch(x,y,z,b,iteration_counts=counts,**kw)
+            first=self.residual(m,b)
+        else:
+            m,first=self._relax_with_reference((x,y,z),b,counts,**kw)
+            total=int(counts.sum().item())
         bad=first>=tol
         cols=bad.reshape(-1,bad.shape[-1]).any(dim=0)
         extra=torch.zeros_like(counts)

@@ -12,7 +12,7 @@ python -I tests/check_api.py
 python -I examples/quickstart_cpu.py
 ```
 
-The first command runs 23 scripts with the packaged inputs. The second requires
+The first command runs 25 scripts with the packaged inputs. The second requires
 CPython 3.12 or newer. It reports which Python implementations pytest reached.
 On the reference installation, 57 tests passed, four external tests were skipped
 and 105 distinct public implementations were exercised. Execution coverage alone

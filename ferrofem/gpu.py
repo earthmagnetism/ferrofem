@@ -345,6 +345,52 @@ def _add_quadratic_terms(t, op, mx, my, mz, energy, gx, gy, gz):
     return energy + 0.5 * (spins * grad).sum(dim=0), gx + dx, gy + dy, gz + dz
 
 
+_ANISOTROPY_CONSTANTS = ("K1", "K2", "Ku", "Ku2", "Ku1_uni", "Ku2_uni", "K3_hex")
+
+
+def _anisotropy_blocks(model, device):
+    """Anisotropy terms as tensors, with one term for all grains of the same material.
+
+    Grains are merged when their constants agree and they share no node. Each node then
+    carries the crystal axes of its own grain. Other subdomains keep separate terms.
+    """
+    import torch
+
+    groups = []
+    for block in model._anis_blocks:
+        constants = tuple(float(block[k]) for k in _ANISOTROPY_CONSTANTS)
+        volume = np.asarray(block["V"], dtype=np.float64)
+        axes = None if block["R"] is None else np.asarray(block["R"], dtype=np.float64)
+        used = volume != 0.0
+        for group in groups:
+            if group["constants"] == constants and not np.any(group["used"] & used):
+                group["V"][used] = volume[used]
+                group["used"] |= used
+                group["members"].append((used, axes))
+                break
+        else:
+            groups.append({"constants": constants, "V": volume.copy(), "used": used.copy(), "members": [(used, axes)]})
+
+    blocks = []
+    for group in groups:
+        first = group["members"][0][1]
+        if all((axes is None and first is None) or (axes is not None and first is not None and np.array_equal(axes, first))
+               for _, axes in group["members"]):
+            rotation = first
+        else:
+            rotation = np.zeros((3, 3, len(group["V"]), 1))
+            rotation[[0, 1, 2], [0, 1, 2]] = 1.0
+            for used, axes in group["members"]:
+                if axes is not None:
+                    rotation[:, :, used, 0] = axes[:, :, None]
+        block = dict(zip(_ANISOTROPY_CONSTANTS, group["constants"]))
+        block["V"] = torch.as_tensor(group["V"], dtype=torch.float64, device=device)
+        block["R"] = None if rotation is None else torch.as_tensor(
+            np.ascontiguousarray(rotation), dtype=torch.float64, device=device)
+        blocks.append(block)
+    return blocks
+
+
 class PureGPUBatchedSolver:
     """100% PyTorch GPU batched micromagnetic energy, gradient, and BB relaxation engine.
 
@@ -405,20 +451,7 @@ class PureGPUBatchedSolver:
         else:
             self.G_sym = None
 
-        self.anis_blocks = []
-        for blk in model._anis_blocks:
-            R = blk["R"]
-            self.anis_blocks.append({
-                "V": torch.as_tensor(np.ascontiguousarray(blk["V"]), dtype=torch.float64, device=device),
-                "K1": float(blk["K1"]),
-                "K2": float(blk["K2"]),
-                "Ku": float(blk["Ku"]),
-                "Ku2": float(blk["Ku2"]),
-                "Ku1_uni": float(blk["Ku1_uni"]),
-                "Ku2_uni": float(blk["Ku2_uni"]),
-                "K3_hex": float(blk["K3_hex"]),
-                "R": torch.as_tensor(np.ascontiguousarray(R), dtype=torch.float64, device=device) if R is not None else None,
-            })
+        self.anis_blocks = _anisotropy_blocks(model, device)
 
     def eg_batch(self, Mx, My, Mz, B_vec):
         """Compute exact (E_kT (B,), Gx (N,B), Gy (N,B), Gz (N,B)) for B states simultaneously."""
@@ -527,6 +560,7 @@ class PureGPUBatchedSolver:
         tol_mode: str = "l2",
         max_alpha: float = 10.0,
         iteration_counts=None,
+        reference=None,
     ):
         """Batched Riemannian Barzilai-Borwein descent on GPU with dynamic compaction.
 
@@ -535,8 +569,15 @@ class PureGPUBatchedSolver:
         tol_mode : {"l2", "rms"}
             "l2" checks ||g_tan||_2 < tol; "rms" checks ||g_tan||_2 / sqrt(N) < tol
             (mesh-size-independent per-node tolerance).
+        reference : tuple of tensors, optional
+            Double-precision source and potential of one reference state per column
+            (`MatrixFreeHybridGPUSolver` only).
         """
         t = self.torch
+
+        def energy_gradient(x, y, z, b, ref):
+            return self.eg_batch(x, y, z, b) if ref is None else self.eg_batch(x, y, z, b, reference=ref)
+
         if tol_mode not in ("l2", "rms"):
             raise ValueError(f"Unsupported tol_mode={tol_mode!r}; expected 'l2' or 'rms'.")
         scale = 1.0 / float(np.sqrt(max(self.N, 1))) if tol_mode == "rms" else 1.0
@@ -556,7 +597,8 @@ class PureGPUBatchedSolver:
             mx, my, mz = out_x, out_y, out_z
             bv = B_vec
 
-            E, gx, gy, gz = self.eg_batch(mx, my, mz, bv)
+            ref = reference
+            E, gx, gy, gz = energy_gradient(mx, my, mz, bv, ref)
             dot = gx * mx + gy * my + gz * mz
             gtx = gx - dot * mx
             gty = gy - dot * my
@@ -582,6 +624,8 @@ class PureGPUBatchedSolver:
                     my = my[:, keep].contiguous()
                     mz = mz[:, keep].contiguous()
                     bv = bv[:, keep].contiguous()
+                    if ref is not None:
+                        ref = tuple(v[:, keep].contiguous() for v in ref)
                     E = E[keep]
                     gtx = gtx[:, keep].contiguous()
                     gty = gty[:, keep].contiguous()
@@ -599,7 +643,7 @@ class PureGPUBatchedSolver:
                 inv_n = t.rsqrt((tx * tx + ty * ty + tz * tz).clamp_min(1e-30))
                 mnx, mny, mnz = tx * inv_n, ty * inv_n, tz * inv_n
 
-                En, gnx, gny, gnz = self.eg_batch(mnx, mny, mnz, bv)
+                En, gnx, gny, gnz = energy_gradient(mnx, mny, mnz, bv, ref)
                 ls_rel_tol = getattr(self, "_ls_rel_tol", 1e-12)
                 ls_min_alpha = getattr(self, "_ls_min_alpha", 1e-12)
                 bad = (En > E + ls_rel_tol * E.abs()) & (alpha > ls_min_alpha)
@@ -614,7 +658,8 @@ class PureGPUBatchedSolver:
                     tz_s = mz[:, bad] - a_sub * gtz[:, bad]
                     inv_ns = t.rsqrt((tx_s * tx_s + ty_s * ty_s + tz_s * tz_s).clamp_min(1e-30))
                     mnx_s, mny_s, mnz_s = tx_s * inv_ns, ty_s * inv_ns, tz_s * inv_ns
-                    En_s, gnx_s, gny_s, gnz_s = self.eg_batch(mnx_s, mny_s, mnz_s, bv[:, bad])
+                    ref_s = None if ref is None else tuple(v[:, bad] for v in ref)
+                    En_s, gnx_s, gny_s, gnz_s = energy_gradient(mnx_s, mny_s, mnz_s, bv[:, bad], ref_s)
                     mnx[:, bad] = mnx_s
                     mny[:, bad] = mny_s
                     mnz[:, bad] = mnz_s
@@ -708,6 +753,10 @@ class MatrixFreeHybridGPUSolver:
       3. 12-term dipole + quadrupole far-field multipole operator (single GPU GEMM).
     Matches `FerroFEM.eg(m, in_kT=True)` with `demag_backend="hybrid"` to ~1e-14 (fp64) or
     ~1e-7 (mixed) while enabling 150-300+ grain clusters on A100 and 80-120 grains on T4.
+
+    A mixed-precision solver can take a reference: the source and potential of a nearby state from
+    `eg_batch(..., return_demag=True)` of a double-precision solver. Single precision then acts on the change from
+    that state, and its rounding error falls as the state approaches the reference.
     """
 
     def __init__(self, model: FerroFEM, device=None, edge_chunk: int = 512, precision: str = "fp64"):
@@ -805,20 +854,7 @@ class MatrixFreeHybridGPUSolver:
             # Keep the caller’s CPU operator intact for reuse and parity checks.
             # Callers can release the source model after solver construction.
 
-        self.anis_blocks = []
-        for blk in model._anis_blocks:
-            R = blk["R"]
-            self.anis_blocks.append({
-                "V": torch.as_tensor(np.ascontiguousarray(blk["V"]), dtype=torch.float64, device=device),
-                "K1": float(blk["K1"]),
-                "K2": float(blk["K2"]),
-                "Ku": float(blk["Ku"]),
-                "Ku2": float(blk["Ku2"]),
-                "Ku1_uni": float(blk["Ku1_uni"]),
-                "Ku2_uni": float(blk["Ku2_uni"]),
-                "K3_hex": float(blk["K3_hex"]),
-                "R": torch.as_tensor(np.ascontiguousarray(R), dtype=torch.float64, device=device) if R is not None else None,
-            })
+        self.anis_blocks = _anisotropy_blocks(model, device)
 
     def _demag_potential_sym_batch(self, rhs):
         """Compute symmetric scalar potential u_sym = u1 + 0.5*(u2 + v2) of shape (N, B)."""
@@ -886,8 +922,12 @@ class MatrixFreeHybridGPUSolver:
             return u_sym.to(t.float64) * s_col
         return u_sym
 
-    def eg_batch(self, Mx, My, Mz, B_vec):
-        """Compute exact (E_kT (B,), Gx (N,B), Gy (N,B), Gz (N,B)) for B states simultaneously."""
+    def eg_batch(self, Mx, My, Mz, B_vec, reference=None, return_demag=False):
+        """Compute exact (E_kT (B,), Gx (N,B), Gy (N,B), Gz (N,B)) for B states simultaneously.
+
+        `reference` is (source, potential), each (N, B), of one reference state per column. With
+        `return_demag` the source and potential of the present states follow the gradient.
+        """
         t = self.torch
         with t.no_grad():
             Kx = t.sparse.mm(self.K_ex, Mx)
@@ -900,7 +940,10 @@ class MatrixFreeHybridGPUSolver:
 
             if self.use_demag:
                 rhs = t.sparse.mm(self.Dx, Mx) + t.sparse.mm(self.Dy, My) + t.sparse.mm(self.Dz, Mz)
-                u = self._demag_potential_sym_batch(rhs)
+                if reference is None:
+                    u = self._demag_potential_sym_batch(rhs)
+                else:
+                    u = reference[1] + self._demag_potential_sym_batch(rhs - reference[0])
                 Ax = t.sparse.mm(self.DxT, u)
                 Ay = t.sparse.mm(self.DyT, u)
                 Az = t.sparse.mm(self.DzT, u)
@@ -976,7 +1019,8 @@ class MatrixFreeHybridGPUSolver:
             Gz = Gz + gzz
 
             inv_kT = 1.0 / self.kT
-            return E * inv_kT, Gx * inv_kT, Gy * inv_kT, Gz * inv_kT
+            result = (E * inv_kT, Gx * inv_kT, Gy * inv_kT, Gz * inv_kT)
+            return (*result, (rhs, u)) if return_demag else result
 
     relax_batch = PureGPUBatchedSolver.relax_batch
 

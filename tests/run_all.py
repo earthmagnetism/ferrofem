@@ -25,6 +25,8 @@ TESTS = [
     "tests/test_multigrain.py",
     "tests/test_multigrain_hybrid.py",
     "tests/test_matrixfree_reuse.py",
+    "tests/test_anisotropy_merge.py",
+    "tests/test_reference_state.py",
     "tests/test_multigrain_forc.py",
     "tests/test_forc_archive_regression.py",
     "tests/test_gpu_backend.py",

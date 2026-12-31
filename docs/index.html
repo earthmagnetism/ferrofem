@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Batched
+finite-element/boundary-element micromagnetics for isolated and
+interacting grains">
+<title>ferrofem: Batched finite-element/boundary-element micromagnetics
+for isolated and interacting grains</title>
+<style>
+:root{--ink:#1d2430;--soft:#5a6575;--line:#dfe4ea;--accent:#0b5f98;--code:#f5f7f9;--bg:#fff}
+@media (prefers-color-scheme:dark){:root{--ink:#e4e8ee;--soft:#a3adba;--line:#343c47;--accent:#7dbbe6;--code:#1e242c;--bg:#14181d}figure img{background:#fff;border-radius:6px}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:grid;grid-template-columns:17rem minmax(0,46rem);gap:3rem;justify-content:center;padding:2.5rem 1.5rem 5rem}
+header,main{grid-column:2;min-width:0}
+header h1{font-size:2.1rem;margin:0}
+header .subtitle{color:var(--soft);font-size:1.1rem;margin:.2rem 0 .8rem}
+header nav a{margin-right:1.2rem}
+#TOC{grid-column:1;grid-row:1/span 2;position:sticky;top:2rem;align-self:start;max-height:calc(100vh - 4rem);overflow:auto;font-size:.9rem;border-right:1px solid var(--line);padding-right:1rem}
+#TOC ul{list-style:none;margin:0;padding:0}#TOC ul ul{padding-left:.9rem}#TOC li{margin:.3rem 0}#TOC a{color:var(--soft);text-decoration:none}#TOC a:hover{color:var(--accent)}
+a{color:var(--accent)}
+main h1{font-size:1.5rem;margin:2.8rem 0 .8rem;padding-top:1rem;border-top:1px solid var(--line)}
+main h2{font-size:1.15rem;margin:2rem 0 .5rem}
+code{font:.88em/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--code);padding:.1em .3em;border-radius:4px}
+pre{background:var(--code);border:1px solid var(--line);border-radius:6px;padding:.9rem 1rem;overflow-x:auto}pre code{background:none;padding:0}
+table{border-collapse:collapse;width:100%;font-size:.93rem;margin:1rem 0;display:block;overflow-x:auto}
+th,td{text-align:left;vertical-align:top;padding:.45rem .8rem .45rem 0;border-bottom:1px solid var(--line)}
+figure{margin:1.6rem 0}figure img{width:100%;height:auto}figcaption{color:var(--soft);font-size:.9rem}
+dt{margin-top:1rem;overflow-wrap:anywhere}dd{margin:.2rem 0 0 1.2rem}
+@media (max-width:62rem){body{display:block;padding:1.4rem 1.1rem 4rem}#TOC{position:static;max-height:none;border:1px solid var(--line);border-radius:6px;padding:.8rem 1rem;margin:1.4rem 0}}
+@media print{body{display:block}#TOC{display:none}}
+
+</style>
+</head>
+<body>
+<header>
+<h1>ferrofem</h1>
+<p class="subtitle">Batched finite-element/boundary-element
+micromagnetics for isolated and interacting grains</p>
+<nav><a href="https://github.com/earthmagnetism/ferrofem">Source code</a><a href="https://github.com/earthmagnetism/ferrofem/releases">Releases</a><a href="vortex.html">3D example</a><a href="https://earthmagnetism.github.io/symbarrier/">symbarrier</a><a href="https://earthmagnetism.github.io/certbarrier/">certbarrier</a></nav>
+</header>
+<nav id="TOC" aria-label="Contents">
+<ul>
+<li><a href="#installation" id="toc-installation">Installation</a></li>
+<li><a href="#how-it-works" id="toc-how-it-works">How it works</a></li>
+<li><a href="#tutorials" id="toc-tutorials">Tutorials</a>
+<ul>
+<li><a href="#one-grain" id="toc-one-grain">One grain</a></li>
+<li><a href="#many-fields-at-once" id="toc-many-fields-at-once">Many
+fields at once</a></li>
+<li><a href="#two-interacting-grains"
+id="toc-two-interacting-grains">Two interacting grains</a></li>
+<li><a href="#a-forc-diagram" id="toc-a-forc-diagram">A FORC
+diagram</a></li>
+</ul></li>
+<li><a href="#meshes" id="toc-meshes">1. Meshes</a></li>
+<li><a href="#materials-and-models" id="toc-materials-and-models">2.
+Materials and models</a></li>
+<li><a href="#batched-relaxation" id="toc-batched-relaxation">3. Batched
+relaxation</a></li>
+<li><a href="#field-histories-with-per-state-acceptance"
+id="toc-field-histories-with-per-state-acceptance">4. Field histories
+with per-state acceptance</a></li>
+<li><a href="#interacting-grains-and-the-non-interacting-control"
+id="toc-interacting-grains-and-the-non-interacting-control">5.
+Interacting grains and the non-interacting control</a></li>
+<li><a href="#forc-post-processing" id="toc-forc-post-processing">6.
+FORC post-processing</a></li>
+<li><a href="#output-and-visualisation"
+id="toc-output-and-visualisation">7. Output and visualisation</a></li>
+<li><a href="#deterministic-and-stochastic-llg"
+id="toc-deterministic-and-stochastic-llg">8. Deterministic and
+stochastic LLG</a></li>
+<li><a href="#prescribed-stress-dmi-and-material-subdomains"
+id="toc-prescribed-stress-dmi-and-material-subdomains">9. Prescribed
+stress, DMI and material subdomains</a></li>
+<li><a href="#transition-paths-and-saddle-points"
+id="toc-transition-paths-and-saddle-points">10. Transition paths and
+saddle points</a></li>
+<li><a href="#htst-and-damping-dependent-attempt-frequencies"
+id="toc-htst-and-damping-dependent-attempt-frequencies">11. HTST and
+damping-dependent attempt frequencies</a></li>
+<li><a href="#verification" id="toc-verification">12.
+Verification</a></li>
+<li><a href="#troubleshooting" id="toc-troubleshooting">13.
+Troubleshooting</a></li>
+<li><a href="#function-overview" id="toc-function-overview">Function
+overview</a></li>
+<li><a href="#reproducing-the-paper"
+id="toc-reproducing-the-paper">Reproducing the paper</a></li>
+<li><a href="#related-packages" id="toc-related-packages">Related
+packages</a></li>
+<li><a href="#citation-and-licence"
+id="toc-citation-and-licence">Citation and licence</a></li>
+</ul>
+</nav>
+<main>
+<p><code>ferrofem</code> computes the magnetisation inside magnetic
+grains of any shape, for one grain or for a group of grains that act on
+each other. It relaxes many states at the same time on a GPU or a CPU,
+which suits hysteresis loops and first-order reversal curve (FORC)
+diagrams.</p>
+<figure>
+<img src="overview.svg"
+alt="Three calculations with ferrofem. (a) Vortex state in a 100 nm magnetite sphere, seen in the central plane; arrows show the in-plane magnetisation and colour the out-of-plane part. (b) Descending branch of the same sphere for four field directions, relaxed as one batch. (c) FORC diagram of 30 interacting magnetite platelets, averaged over four field directions, computed from the measurements supplied with the source code (smoothing factor 6)." />
+<figcaption aria-hidden="true">Three calculations with ferrofem. (a)
+Vortex state in a 100 nm magnetite sphere, seen in the central plane;
+arrows show the in-plane magnetisation and colour the out-of-plane part.
+(b) Descending branch of the same sphere for four field directions,
+relaxed as one batch. (c) FORC diagram of 30 interacting magnetite
+platelets, averaged over four field directions, computed from the
+measurements supplied with the source code (smoothing factor
+6).</figcaption>
+</figure>
+<p>The <a href="vortex.html">3D example</a> shows the vortex of a 120 nm
+sphere, which can be turned and cut. The page was written by
+<code>export_html</code> and loads the three.js library from
+unpkg.com.</p>
+<h1 id="installation">Installation</h1>
+<pre><code>git clone https://github.com/earthmagnetism/ferrofem.git
+cd ferrofem
+python -m pip install .                  # NumPy and SciPy
+python -m pip install &quot;.[gpu,plot,dev]&quot;  # adds PyTorch, Matplotlib and pytest</code></pre>
+<p>Python 3.9 or later. PyTorch is needed for batched relaxation, on a
+CPU as well as on a GPU. For CUDA, install a matching PyTorch build
+first. To check the installation:</p>
+<pre><code>python examples/quickstart_cpu.py
+python tests/run_all.py --standalone --installed</code></pre>
+<h1 id="how-it-works">How it works</h1>
+<ol type="1">
+<li><strong>Mesh.</strong> Each grain is divided into tetrahedra. The
+magnetisation is a unit vector at every node and varies linearly in
+between.</li>
+<li><strong>Energy.</strong> Exchange, anisotropy and field energy come
+from the finite elements. The stray field is solved with finite elements
+inside the grain and boundary elements on its surface, so the space
+around the grain needs no mesh.</li>
+<li><strong>Batch.</strong> Many states, each with its own applied
+field, are relaxed together. A state leaves the batch when it has
+converged.</li>
+<li><strong>Acceptance.</strong> Every relaxed state is checked in
+double precision before the field moves on. A state that fails is
+relaxed further. If it still fails, the calculation stops and saves
+it.</li>
+<li><strong>Groups of grains.</strong> Near grains are coupled by exact
+boundary-element blocks, distant grains by dipole and quadrupole
+moments.</li>
+</ol>
+<p>Units are SI: metres, tesla and J/m³. Relaxation reports energies and
+gradients in k<sub>B</sub>T.</p>
+<h1 id="tutorials">Tutorials</h1>
+<p>The numbers in the comments come from a two-core Linux CPU. The last
+digits can differ on other machines.</p>
+<h2 id="one-grain">One grain</h2>
+<p>Relax a vortex in a 100 nm magnetite sphere and list its energy
+terms. This takes about 20 seconds and needs only NumPy and SciPy.</p>
+<pre class="python"><code>import numpy as np
+import ferrofem as ff
+
+mesh = ff.make_sphere_mesh(100e-9, n_sub=3, n_rad=4)      # 2,569 nodes
+model = ff.FerroFEM(mesh, ff.magnetite(20.0))             # material constants at 20 °C
+
+# start from a vortex around z, then descend to a nearby energy minimum
+x, y, z = mesh.coords.T
+r = np.hypot(x, y) + 1e-12
+core = np.exp(-(r / 20e-9)**2)
+m0 = ff.normalize(np.column_stack([-y / r * (1 - core), x / r * (1 - core), core + 1e-3]))
+m, energy, residual, iterations = model.relax(m0, tol=1e-4)
+
+print(f&quot;{energy:.1f} kT&quot;)                                 # 4049.4 kT
+terms = model.energy_components(m)
+print(f&quot;{terms[&#39;exchange&#39;] / model.kT:.1f}&quot;)              # 3024.9
+print(f&quot;{terms[&#39;demag&#39;] / model.kT:.1f}&quot;)                 # 1380.0
+print(f&quot;{terms[&#39;anisotropy&#39;] / model.kT:.1f}&quot;)            # -355.5
+
+ff.export_html(mesh, m, &quot;vortex.html&quot;)                    # interactive 3D page
+ff.export_vtu(mesh, m, &quot;vortex.vtu&quot;)                      # file for ParaView</code></pre>
+<h2 id="many-fields-at-once">Many fields at once</h2>
+<p><code>examples/quickstart_cpu.py</code> follows a 100 nm sphere from
++200 to −200 mT along four field directions. The four histories are the
+four columns of one batch.</p>
+<pre><code>python examples/quickstart_cpu.py
+accepted 164/164 states (CheckedSweep stops on any unresolved state); continued: 1; log quickstart_out/residuals_….csv</code></pre>
+<p>It takes less than a minute and writes the four branches to
+<code>quickstart_out/branch.csv</code> and one line per state to the
+residual log. Add <code>--device cuda</code> to run it on a GPU. The
+325-node mesh keeps the example short and is too coarse for a study;
+Section 1 gives the mesh size to use. Sections 3 and 4 explain the
+solver and the acceptance check.</p>
+<h2 id="two-interacting-grains">Two interacting grains</h2>
+<p>Two 40 nm spheres with a 5 nm gap show what the coupling does. The
+script needs PyTorch and takes about 20 seconds.</p>
+<pre class="python"><code>import numpy as np
+import torch
+import ferrofem as ff
+from ferrofem.forc import CheckedSweep
+
+grain, mat = ff.make_sphere_mesh(40e-9, n_sub=2, n_rad=2), ff.magnetite(20.0)
+axis = np.array([0.05, 0.03, 1.0])                        # field close to z
+axis /= np.linalg.norm(axis)
+
+def remanence(positions):
+    &quot;&quot;&quot;Relax from +200 mT to zero field and return M/Ms along the field axis.&quot;&quot;&quot;
+    n = len(positions)
+    mesh = ff.merge_meshes([grain] * n, positions)
+    model = ff.make_model(mesh, mat, device=&quot;cpu&quot;, materials_by_subdomain={i + 1: mat for i in range(n)})
+    solver = ff.PureGPUBatchedSolver(model, device=&quot;cpu&quot;, precision=&quot;fp64&quot;)
+    sweep = CheckedSweep(solver, solver, &quot;logs&quot;)
+    m = [torch.full((mesh.n_nodes, 1), float(a), dtype=torch.float64) for a in axis]
+    for b_mT in range(200, -1, -10):
+        field = torch.tensor(1e-3 * b_mT * axis[:, None])
+        *m, _ = sweep(*m, field, context=f&quot;{b_mT} mT&quot;, tol=1e-4, maxit=4000, tol_mode=&quot;rms&quot;)
+    along = sum(a * c[:, 0].numpy() for a, c in zip(axis, m))
+    return mesh.node_vols @ along / mesh.total_volume
+
+print(f&quot;{remanence([(0, 0, 0)]):.2f}&quot;)                    # 0.62  one grain
+print(f&quot;{remanence([(0, 0, 0), (45e-9, 0, 0)]):.2f}&quot;)     # 0.04  side by side
+print(f&quot;{remanence([(0, 0, 0), (0, 0, 45e-9)]):.2f}&quot;)     # 0.73  in line with the field</code></pre>
+<p>Grains in line with the field support each other and raise the
+remanence. Side by side they turn against each other and nearly cancel
+it.</p>
+<h2 id="a-forc-diagram">A FORC diagram</h2>
+<p>The source code includes the reversal curves of 30 interacting
+platelets. Turning them into a FORC density needs only NumPy and SciPy.
+Run this from the repository root.</p>
+<pre class="python"><code>import numpy as np
+from ferrofem.forc import bracketed_grid, forc_distribution, to_coercivity_interaction
+
+run = &quot;benchmarks/mumag/forc_v3_colab/FORC_v3/9c331f44a581/coupled/checked_68e57889c1486126d7db/&quot;
+data = np.load(run + &quot;forc_cluster30_t4_o4.npz&quot;)
+B = data[&quot;B_grid_mT&quot;]
+M = bracketed_grid(data[&quot;B_irreg_mT&quot;], data[&quot;M_grid_irreg&quot;], B)   # regular 2 mT grid
+rho = forc_distribution(B, M, sf=6)
+
+i, j = np.unravel_index(np.nanargmax(rho), rho.shape)
+print(to_coercivity_interaction(B, i, j))                 # (37.0, -23.0): peak at Bc, Bu in mT</code></pre>
+<p>To compute new curves, use the two drivers
+<code>benchmarks/colab_plate_cluster.py</code> and
+<code>benchmarks/colab_plate_cluster_nonint_control.py</code>. The runs
+of the paper used a Tesla T4 or an A100.</p>
+<p>The numbered sections that follow are the user manual. “The paper” is
+the article cited at the end of this page.</p>
+<h1 id="meshes">1. Meshes</h1>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Function</th>
+<th>Makes</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>make_sphere_mesh(diameter_m, n_sub=2, n_rad=2)</code></td>
+<td>sphere from a subdivided icosahedron (<code>n_sub</code>) with
+<code>n_rad</code> radial layers; 325, 1,927, 2,569, 10,249 nodes for
+(2,2), (3,3), (3,4), (4,4)</td>
+</tr>
+<tr class="even">
+<td><code>make_cube_mesh(length_m, n)</code></td>
+<td>cube with n cells per edge</td>
+</tr>
+<tr class="odd">
+<td><code>make_disk_mesh(...)</code></td>
+<td>thin disks and films (see docstring)</td>
+</tr>
+<tr class="even">
+<td><code>read_pat(path, scale=1e-6)</code></td>
+<td>PATRAN neutral file, as used by MERRILL (<code>scale</code> converts
+file units to metres)</td>
+</tr>
+<tr class="odd">
+<td><code>merge_meshes(meshes, shifts)</code></td>
+<td>several grains in one mesh, one subdomain per grain</td>
+</tr>
+</tbody>
+</table>
+<p>A <code>TetMesh</code> holds <code>coords</code> (N, 3),
+<code>tets</code> (M, 4), <code>subdomains</code>,
+<code>node_vols</code> (lumped nodal volumes) and boundary data. The
+hexagonal-platelet clusters of the paper are built by
+<code>benchmarks/colab_plate_cluster.build_chaotic_plate_cluster</code>.</p>
+<p><strong>Resolution.</strong> Keep element edges at or below the
+magnetostatic exchange length √(2A/(μ₀M_s²)) (9.6 nm for magnetite at 20
+°C) where vortex cores or walls must be resolved, and check results
+under refinement. Thin films need a vertical edge in every element
+(paper, Section 5.4).</p>
+<h1 id="materials-and-models">2. Materials and models</h1>
+<pre class="python"><code>from ferrofem import magnetite, iron, make_model
+mat = magnetite(20.0)          # temperature in °C; dict with Ms, A, K1, K2, alpha, T_K
+model = make_model(mesh, mat, device=&quot;cpu&quot;)   # or &quot;cuda&quot;, or &quot;auto&quot;
+E, g = model.eg(m, in_kT=True)                # energy and gradient for nodal unit vectors m (N, 3)
+m, E, gnorm, it = model.relax(m, tol=1e-4)    # single-state Riemannian Barzilai–Borwein descent</code></pre>
+<p>The material library also has <code>hematite</code>,
+<code>titanomagnetite</code>, <code>pyrrhotite</code>,
+<code>greigite</code>, <code>permalloy</code> and <code>cobalt</code>. A
+crystal orientation is given by a rotation matrix in the material dict
+(<code>crystal_R</code>, columns = crystal axes in the mesh frame); for
+several grains pass
+<code>materials_by_subdomain={1: mat1, 2: mat2, ...}</code>.
+<code>demag_backend="hybrid"</code> selects the near/far operator for
+interacting grains (Section 3.3 of the paper).</p>
+<h1 id="batched-relaxation">3. Batched relaxation</h1>
+<p>A batch is K independent columns. Magnetisation components are
+tensors of shape (N, K); the applied field is a (3, K) tensor in tesla,
+one field per column.</p>
+<pre class="python"><code>import torch
+from ferrofem import PureGPUBatchedSolver, MatrixFreeHybridGPUSolver
+solver = PureGPUBatchedSolver(model, device=&quot;cuda&quot;, precision=&quot;mixed&quot;)   # dense operator
+# solver = MatrixFreeHybridGPUSolver(model, device=&quot;cuda&quot;, precision=&quot;mixed&quot;)  # no dense G_sym
+Mx, My, Mz, iters = solver.relax_batch(Mx, My, Mz, B, tol=1e-4, maxit=800, tol_mode=&quot;rms&quot;)</code></pre>
+<ul>
+<li><code>tol_mode="rms"</code> stops a column when ‖g_tan‖/√N &lt; tol
+(k_BT); <code>"l2"</code> uses ‖g_tan‖.</li>
+<li><code>precision="mixed"</code> stores the dense demagnetising
+operator in single precision; always use it together with the
+double-precision acceptance of Section 4.</li>
+<li>Memory: the dense solver stores (ΣN_i)² entries for all nodes of the
+calculation; the matrix-free solver does not, and is the one to use for
+large assemblies.</li>
+<li>The same classes run on <code>device="cpu"</code>. For meshes below
+about 1,000 nodes one CPU thread is faster than a T4 GPU unless many
+states are batched (paper, Table S3).</li>
+</ul>
+<h1 id="field-histories-with-per-state-acceptance">4. Field histories
+with per-state acceptance</h1>
+<pre class="python"><code>from ferrofem.forc import CheckedSweep
+verifier = PureGPUBatchedSolver(model, device=&quot;cuda&quot;, precision=&quot;fp64&quot;)
+sweep = CheckedSweep(solver, verifier, &quot;logs&quot;, retry=4000)
+for B in field_steps:                       # each B is (3, K)
+    Mx, My, Mz, _ = sweep(Mx, My, Mz, B, context=&quot;label&quot;, tol=1e-4, maxit=800, tol_mode=&quot;rms&quot;)
+print(sweep.stats())</code></pre>
+<p>After each relaxation <code>CheckedSweep</code> recomputes every
+column’s RMS tangential gradient with the double-precision verifier,
+continues failing columns with the verifier (tolerance halved, at most
+<code>retry</code> iterations), and appends one row per state to
+<code>logs/residuals_&lt;session&gt;.csv</code>:
+<code>call, stage, column_id, plate, Bx_T, By_T, Bz_T, iterations, first_rms, extra_iterations, final_rms, tol, accepted</code>.
+If any state remains above the tolerance it saves the states to
+<code>unresolved_&lt;session&gt;_&lt;call&gt;.npz</code> and raises
+<code>RuntimeError</code> instead of advancing the field. Large coupled
+assemblies can need a larger <code>retry</code> (paper, Table 9: up to
+4,714 continuation iterations at 400 platelets).</p>
+<p>With <code>MatrixFreeHybridGPUSolver</code> in both roles, a
+mixed-precision solver works with a reference state. The
+double-precision verifier supplies the magnetostatic potential of the
+current state, and single precision acts only on the change from it. The
+reference is renewed every <code>refresh</code> iterations (50 by
+default), in the same evaluation that tests the residual. Rounding
+errors then shrink as a state converges. <code>maxit</code> limits the
+iterations before double-precision continuation; states that switch
+during a field step can need 1,000 or more, so use a larger value (for
+example <code>maxit=1500</code>) for interacting assemblies.
+<code>refresh=None</code> relaxes the whole batch in one mixed-precision
+pass. The dense and block-diagonal solvers always do so.</p>
+<p>The stopping rule is evaluated over all nodes of a column. For a
+coupled assembly this is the whole cluster, so an individual grain can
+exceed the tolerance; check per-grain residuals where that matters.</p>
+<h1 id="interacting-grains-and-the-non-interacting-control">5.
+Interacting grains and the non-interacting control</h1>
+<p><code>make_model(..., materials_by_subdomain=..., demag_backend="hybrid")</code>
+couples all grains, with exact boundary-element blocks for near pairs
+and dipole + quadrupole moments for distant pairs. Check the near/far
+cut-off against the dense operator for a new geometry (paper, Section
+5.6).</p>
+<p>Each grain can have its own crystal axes and constants. The batched
+solvers evaluate the anisotropy of all grains with the same constants in
+one step when the grains share no node, and use separate steps for the
+others.</p>
+<p><code>ferrofem.multigrain.BlockDiagonalNonIntGPUSolver(plate_meshes, plate_rots, device, precision, material)</code>
+relaxes the same grains with all inter-grain terms removed, as tensors
+of shape (P, N_plate, K), and works with <code>CheckedSweep</code>; its
+residuals are evaluated per grain. Use equal node counts, one rotation
+per grain and a common material with cubic anisotropy. Install the
+PyTorch extra for this module. Call <code>solver.verify_parity()</code>
+to compare the first and last plates with separate CPU energy and
+gradient evaluations. For more general anisotropy or DMI use separate
+single-grain models for the control.</p>
+<h1 id="forc-post-processing">6. FORC post-processing</h1>
+<pre class="python"><code>from ferrofem.forc import bracketed_grid, forc_distribution, to_coercivity_interaction
+M_grid = bracketed_grid(B_irreg, M_irreg, B_grid)   # resample, NaN where data do not bracket a point
+rho = forc_distribution(B_grid, M_grid, sf=4)        # local quadratic fit, (2 sf + 1)² window
+Bc, Bu = to_coercivity_interaction(B_grid, i, j)</code></pre>
+<p>Both field arrays must increase strictly. Enter missing data as NaN.
+The diagonal of <code>M_irreg</code> stores the measured descending
+branch. <code>bracketed_grid</code> interpolates it independently
+between the first and last measured reversal fields. For B &gt; Br the
+routine interpolates along return curves, then across at least two
+reversal curves. It leaves unsupported values as NaN. For an output
+field step ΔB, a full square fit window requires B_c ≥ SF × ΔB to clear
+the diagonal (8 or 12 mT for SF 4 or 6 on a 2 mT grid). Other boundaries
+and missing samples can further reduce the fit window. The fit uses
+finite samples and requires full rank.</p>
+<h1 id="output-and-visualisation">7. Output and visualisation</h1>
+<p><code>export_vtu</code>, <code>export_vtu_series</code> write
+ParaView files; <code>export_html</code> writes a standalone interactive
+viewer.</p>
+<h1 id="deterministic-and-stochastic-llg">8. Deterministic and
+stochastic LLG</h1>
+<p>The following example uses an 8 nm cube and a 20 mT field. Each row
+of <code>m0</code> is a unit spin. Time is in seconds, temperature in
+kelvin and Gilbert damping <code>alpha</code> is dimensionless. The
+material preset takes a temperature in °C.</p>
+<pre class="python"><code>import numpy as np
+import ferrofem as ff
+
+mesh = ff.make_cube_mesh(8e-9, 2)
+model = ff.FerroFEM(mesh, ff.magnetite(20.0))
+m0 = np.tile([1., 0., 0.], (mesh.n_nodes, 1))
+options = dict(dt=1e-14, n_steps=20, alpha=0.1, B_ext=np.array([0., 0., .02]), record_every=5)
+det = ff.integrate_llg(model, m0, **options)
+thermal = ff.integrate_langevin_llg(model, m0, T_K=293.15, seed=17, **options)
+assert thermal.times_s.shape == det.times_s.shape == (5,)
+np.testing.assert_allclose(np.linalg.norm(thermal.m_final, axis=1), 1., atol=1e-12)</code></pre>
+<p><code>integrate_llg</code> uses RK4 with renormalisation.
+<code>integrate_langevin_llg</code> uses a Stratonovich Heun step and a
+seeded random generator. The integrator temperature sets the noise level
+while the model’s material parameters remain fixed. Check time-step
+convergence and use independent seeds for ensemble averages. The applied
+field (T) may be a vector, a nodal array or a function of time in
+seconds. It is added to any field set on the model.</p>
+<p>Both return an <code>LLGTrajectory</code> with <code>times_s</code>,
+<code>energies_J</code>, <code>mean_m</code> (one three-vector per
+recorded time) and <code>m_final</code> (N × 3). The deterministic mean
+uses nodal volumes. The stochastic mean uses nodal magnetic moments. The
+weights agree for uniform saturation magnetisation. The initial and
+final times are always recorded.</p>
+<h1 id="prescribed-stress-dmi-and-material-subdomains">9. Prescribed
+stress, DMI and material subdomains</h1>
+<p>Specify mechanical stress in Pa and magnetostriction as dimensionless
+strain. The helpers convert stress into the symmetric energy-density
+tensor S in J/m³ required by <code>stress_tensor</code>. The
+contribution is Σᵢ Vᵢ mᵢᵀ Sᵢ mᵢ. This is a prescribed load without an
+elasticity solve.</p>
+<pre class="python"><code>import numpy as np
+import ferrofem as ff
+
+mesh = ff.make_cube_mesh(12e-9, 2)
+S = ff.uniaxial_stress_tensor(mesh.n_nodes, 20e6, (1., 0., 0.), 35e-6)
+mat = dict(ff.magnetite(20.), D_bulk=1e-4, D_int=2e-4)
+model = ff.FerroFEM(mesh, mat, stress_tensor=S)
+m = np.tile([1., 0., 0.], (mesh.n_nodes, 1))
+terms = model.energy_components(m)
+np.testing.assert_allclose(terms[&quot;stress&quot;], -1.5 * 35e-6 * 20e6 * mesh.total_volume, rtol=1e-12)</code></pre>
+<p>For varying stress, pass an N × 6 array ordered xx, yy, zz, yz, xz,
+xy to
+<code>stress_tensor_from_voigt(sigma_voigt, lam100, lam111)</code>. For
+uniform stress use a six-vector and pass the first returned matrix to
+the model. Bulk and interfacial Dzyaloshinskii–Moriya coefficients are
+in J/m². The interface normal is z. Both batched solvers take each
+column’s applied field from <code>B_vec</code>. For several phases,
+supply <code>materials_by_subdomain</code> with an entry for each
+element label. Specify DMI on the base material and stress on the
+model.</p>
+<h1 id="transition-paths-and-saddle-points">10. Transition paths and
+saddle points</h1>
+<p><code>FerroFEMBackend</code> exposes <code>energy_kT(m)</code>,
+<code>relax(m)</code> and <code>gneb(start, end)</code>. The first
+returns E/(k_BT), the second returns the relaxed state and that scalar.
+Provide two relaxed endpoints on the same mesh, each an N × 3 array of
+unit spins. This example isolates coherent rotation in one tetrahedron
+with equal nodal volumes. It omits magnetostatics to give a known
+barrier KᵤV and an input for Section 11.</p>
+<pre class="python"><code>import numpy as np
+import ferrofem as ff
+from ferrofem.mesh import build_tet_mesh
+
+mesh = build_tet_mesh(6e-9 * np.vstack((np.zeros(3), np.eye(3))), [[0, 1, 2, 3]])
+mat = dict(Ms=4.8e5, A=1.33e-11, K1=0., Ku=2e4, Ku2=5e4, T_K=300.)
+be = ff.FerroFEMBackend(mesh, mat, device=&quot;cpu&quot;, use_demag=False)
+z = np.tile([0., 0., 1.], (mesh.n_nodes, 1))
+x = np.tile([1., 0., 0.], (mesh.n_nodes, 1))
+initial = [np.cos(t)*z + np.sin(t)*x for t in np.linspace(0., np.pi, 7)]
+path = be.gneb(z, -z, init_band=initial, tol_f=1e-8, max_iter=500)
+if not path[&quot;converged&quot;]:
+    raise RuntimeError(path[&quot;fmax&quot;])
+saddle = path[&quot;band&quot;][path[&quot;i_max&quot;]]
+np.testing.assert_allclose(path[&quot;barrier_kT&quot;], mat[&quot;Ku&quot;]*mesh.total_volume/be.kT, rtol=1e-10)</code></pre>
+<p>The climbing-image geodesic nudged elastic band (CI-GNEB) uses FIRE
+optimisation. With <code>init_band=None</code>, <code>n_images</code>
+includes the fixed endpoints. Exactly antipodal spins admit several
+arcs. The default seed projects the least-aligned Cartesian axis onto
+the tangent plane. Provide <code>init_band</code> with both endpoints to
+study a particular path. Vary seeds and image counts to assess path
+dependence. The spring constant <code>k_spring</code> and force
+thresholds <code>tol_f</code> and <code>ci_gate</code> use reduced
+energies and angles in radians. FIRE steps have no physical time
+scale.</p>
+<p>The result contains the images (<code>band</code>), their reduced
+energies (<code>energies_kT</code>), the highest interior energy index
+(<code>i_max</code>), the forward barrier (<code>barrier_kT</code>,
+highest energy minus initial energy), <code>iters</code>, the maximum
+image force norm (<code>fmax</code>) and <code>converged</code>.
+Multiply reduced energies by <code>be.kT</code> to obtain joules. Only
+use a converged path for a barrier estimate.</p>
+<p>For saddle refinement, call
+<code>ff.follow(model, m, u3, k=6, R=0.04, gtol=1e-4)</code> with an
+approximate saddle and a tangent direction (both N × 3). It returns the
+state, reduced energy, gradient norm, low eigenvalues, iteration count
+and convergence flag. Check stationarity and that exactly one mode is
+negative. Descend on both sides of the unstable direction to verify
+which minima the saddle connects.</p>
+<h1 id="htst-and-damping-dependent-attempt-frequencies">11. HTST and
+damping-dependent attempt frequencies</h1>
+<p>Continue with the minimum and saddle from Section 10. Use the same
+model, mesh, field and temperature for both. This calculation describes
+one saddle and one escape channel.</p>
+<pre class="python"><code>result = ff.compute_htst(be.model, z, saddle, alpha=.1, mode=&quot;fm&quot;, regime=&quot;ihd&quot;)
+turn = ff.compute_htst(be.model, z, saddle, alpha=.1, regime=&quot;turnover&quot;)
+sweep, ev_min = ff.compute_htst_multi_alpha(be.model, z, saddle, alphas=[.01, .1, .5])
+np.testing.assert_allclose(result.f0_Hz, sweep[.1].f0_Hz, rtol=1e-10)
+assert 0. &lt; turn.turnover_factor &lt;= 1.
+print(result.delta_E_J, result.delta_E_kT, result.f0_Hz, result.tau0_s)</code></pre>
+<p>Check tangent gradients before calling <code>compute_htst</code>. It
+checks the negative eigenvalue count after excluding modes within
+<code>zero_tol</code> times the largest absolute eigenvalue at each
+state (default 10⁻¹⁰). Inspect near-zero modes and their sensitivity to
+mesh and tolerance.</p>
+<p>For non-degenerate states the harmonic transition-state theory (HTST)
+prefactor is f₀ = λ₊ Ω₀/(2π). Langer’s unstable growth rate λ₊ depends
+on damping. Ω₀ is the square root of the ratio of the minimum Hessian
+determinant to the absolute saddle determinant.
+<code>assemble_dense_riemann_hessian(model, m, in_kT=False)</code>
+returns the 2N × 2N tangent Hessian in joules per squared radian and the
+N × 3 × 2 local basis. One dense FP64 Hessian takes 32N² bytes before
+eigensolver workspace. Reuse <code>ev_min</code> only for the same state
+and model. <code>compute_htst_multi_alpha</code> implements the
+ferromagnetic intermediate-to-high damping case.</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>HTSTResult field</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>delta_E_J</code>, <code>delta_E_kT</code></td>
+<td>Barrier in J and in units of k_BT</td>
+</tr>
+<tr class="even">
+<td><code>lambda_plus</code>, <code>omega_0</code></td>
+<td>Growth rate in s⁻¹ and determinant factor</td>
+</tr>
+<tr class="odd">
+<td><code>f0_Hz</code>, <code>tau0_s</code></td>
+<td>Attempt frequency in Hz and its reciprocal in s</td>
+</tr>
+<tr class="even">
+<td><code>n_zero_min</code>, <code>n_zero_sp</code></td>
+<td>Numbers of excluded modes</td>
+</tr>
+<tr class="odd">
+<td><code>min_eigs_lowest</code>, <code>sp_eigs_lowest</code></td>
+<td>Up to six lowest tangent eigenvalues at each state</td>
+</tr>
+<tr class="even">
+<td><code>turnover_factor</code>, <code>regime</code>,
+<code>mode</code>, <code>alpha</code></td>
+<td>Multiplier, regime, magnetic model and damping</td>
+</tr>
+</tbody>
+</table>
+<p><code>regime="ihd"</code> uses the intermediate-to-high damping
+prefactor. The optional <code>regime="turnover"</code> multiplies it by
+the Mel’nikov–Meshkov factor using the estimate δ = 2α max(ΔE/(k_BT), 0)
+for reduced energy loss, without integrating a dissipative orbit. An
+Arrhenius waiting time for one saddle also includes the factor
+exp(ΔE/(k_BT)). The small barrier in this example serves a numerical
+check.</p>
+<p>The default mode is ferromagnetic (<code>fm</code>) unless the
+material selects another mode. <code>mode="ferrimag"</code> accepts
+effective damping and <code>gamma_e_eff</code> in rad s⁻¹ T⁻¹ from
+<code>ferrimag_effective_params</code>. At angular-momentum compensation
+this reduction is singular. <code>mode="afm"</code> uses an effective
+inertial rate with exchange field <code>H_E_T</code> in T and sublattice
+magnetisation <code>M_sub</code> in A/m. Both reductions use a single
+nodal order parameter. Check the prefactor against spatial resolution
+before interpreting it quantitatively.</p>
+<h1 id="verification">12. Verification</h1>
+<p>From the unpacked source archive, install the extras listed in the
+README and run
+<code>python tests/run_all.py --standalone --installed</code>. This
+suite uses the packaged inputs.
+<code>python -I tests/check_api.py</code> also lists the tests that
+execute each public Python implementation on a non-editable installation
+with CPython ≥ 3.12. This records execution coverage. Each assertion has
+a narrower numerical scope.</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Capability</th>
+<th>Tests in the source archive</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Mesh, FEM/BEM, derivatives</td>
+<td><code>test_mesh_fem</code>, <code>test_lindholm</code>,
+<code>test_hvp_fd</code>, <code>test_release_numerics</code></td>
+<td>Geometry, quadrature, finite differences, cache identity</td>
+</tr>
+<tr class="even">
+<td>Energy terms, subdomains</td>
+<td><code>test_stress</code>, <code>test_dmi</code>,
+<code>test_multiphase</code>, <code>test_anisotropy</code></td>
+<td>Prescribed fields and derivatives</td>
+</tr>
+<tr class="odd">
+<td>Interactions and batching</td>
+<td><code>test_multigrain*</code>, <code>test_matrixfree_reuse</code>,
+<code>test_gpu_backend</code>, <code>test_release_batch</code></td>
+<td>Operator and column parity, stopping and recovery</td>
+</tr>
+<tr class="even">
+<td>FORC</td>
+<td><code>test_forc_archive_regression</code>,
+<code>test_multigrain_forc</code></td>
+<td>Mixed derivative, missing values, five grids and ten density
+maps</td>
+</tr>
+<tr class="odd">
+<td>LLG</td>
+<td><code>test_llg</code>, <code>test_langevin</code></td>
+<td>Precession, damping, zero-noise limit, thermal statistics</td>
+</tr>
+<tr class="even">
+<td>CI-GNEB and saddle search</td>
+<td><code>test_release_numerics</code>,
+<code>test_vortex_htst</code></td>
+<td>Coherent barrier, displaced image, vortex workflow</td>
+</tr>
+<tr class="odd">
+<td>HTST</td>
+<td><code>test_brown_sd</code>, <code>test_htst_extended</code>,
+<code>test_moreno_overlap</code>,
+<code>test_release_numerics</code></td>
+<td>Single-domain limits, damping, effective models and mesh
+comparisons</td>
+</tr>
+<tr class="even">
+<td>Visualisation</td>
+<td><code>test_viz</code></td>
+<td>Field identities, vortex diagnostics and file contents</td>
+</tr>
+<tr class="odd">
+<td>External comparisons</td>
+<td><code>test_merrill_match</code>,
+<code>test_material_presets</code></td>
+<td>MERRILL energies and material constants with external inputs</td>
+</tr>
+</tbody>
+</table>
+<p>Torch tests report the actual device. CUDA execution requires
+suitable hardware and a CUDA-enabled installation. FORC regression
+reprocesses stored measurements. It does not repeat the original
+assembly simulations.</p>
+<h1 id="troubleshooting">13. Troubleshooting</h1>
+<ul>
+<li><strong><code>RuntimeError: Unresolved state</code></strong>:
+inspect the saved <code>unresolved_*.npz</code>; raise
+<code>retry</code>, reduce the field step, or use
+<code>precision="fp64"</code> for the primary solver.</li>
+<li><strong>Out of GPU memory</strong>: use
+<code>MatrixFreeHybridGPUSolver</code> or a smaller batch.</li>
+<li><strong>MERRILL comparisons</strong>: build MERRILL with
+<code>merrill_patches/build_merrill.sh</code>; use identical PATRAN
+meshes and, for iron, <code>Set: K2 = 0</code> after
+<code>Material: Type=Iron</code>.</li>
+</ul>
+<h1 id="function-overview">Function overview</h1>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Task</th>
+<th>Functions and classes</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Meshes</td>
+<td><code>make_sphere_mesh</code>, <code>make_cube_mesh</code>,
+<code>make_disk_mesh</code>, <code>read_pat</code>,
+<code>merge_meshes</code></td>
+</tr>
+<tr class="even">
+<td>Materials</td>
+<td><code>magnetite</code>, <code>iron</code>, <code>hematite</code>,
+<code>titanomagnetite</code>, <code>pyrrhotite</code>,
+<code>greigite</code>, <code>permalloy</code>, <code>cobalt</code></td>
+</tr>
+<tr class="odd">
+<td>Model of one state</td>
+<td><code>make_model</code>, <code>FerroFEM</code>: <code>eg</code>,
+<code>relax</code>, <code>energy_components</code>,
+<code>set_field</code></td>
+</tr>
+<tr class="even">
+<td>Batches</td>
+<td><code>PureGPUBatchedSolver</code>,
+<code>MatrixFreeHybridGPUSolver</code>, <code>forc.CheckedSweep</code>,
+<code>multigrain.BlockDiagonalNonIntGPUSolver</code></td>
+</tr>
+<tr class="odd">
+<td>FORC</td>
+<td><code>forc.bracketed_grid</code>,
+<code>forc.forc_distribution</code>,
+<code>forc.to_coercivity_interaction</code></td>
+</tr>
+<tr class="even">
+<td>Dynamics</td>
+<td><code>integrate_llg</code>, <code>integrate_langevin_llg</code></td>
+</tr>
+<tr class="odd">
+<td>Stress</td>
+<td><code>uniaxial_stress_tensor</code>,
+<code>stress_tensor_from_voigt</code></td>
+</tr>
+<tr class="even">
+<td>Paths, saddles and rates</td>
+<td><code>FerroFEMBackend.gneb</code>, <code>follow</code>,
+<code>compute_htst</code>, <code>compute_htst_multi_alpha</code></td>
+</tr>
+<tr class="odd">
+<td>Output</td>
+<td><code>export_vtu</code>, <code>export_vtu_series</code>,
+<code>export_html</code>, <code>compute_field_diagnostics</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>help(name)</code> in Python shows the arguments of each
+one.</p>
+<h1 id="reproducing-the-paper">Reproducing the paper</h1>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Command</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>python tests/test_forc_archive_regression.py</code></td>
+<td>five FORC data sets, ten density maps and Table 8</td>
+</tr>
+<tr class="even">
+<td><code>python examples/cuda/section4.py</code></td>
+<td>the 246 accepted states of the sphere example, on a CUDA GPU</td>
+</tr>
+<tr class="odd">
+<td><code>python tests/run_all.py --installed --with-merrill</code></td>
+<td>energy comparison with MERRILL, which is installed separately</td>
+</tr>
+</tbody>
+</table>
+<p>The <a
+href="https://github.com/earthmagnetism/ferrofem/blob/main/docs/VALIDATION.md">validation
+guide</a> lists the reference results. The <a
+href="https://github.com/earthmagnetism/ferrofem/blob/main/merrill_patches/README.md">MERRILL
+notes</a> describe the build used for the comparison.</p>
+<h1 id="related-packages">Related packages</h1>
+<ul>
+<li><a
+href="https://earthmagnetism.github.io/symbarrier/">symbarrier</a> finds
+the barrier network of a single grain from its symmetry.</li>
+<li><a
+href="https://earthmagnetism.github.io/certbarrier/">certbarrier</a>
+proves an upper bound on the barrier along a computed path.</li>
+</ul>
+<h1 id="citation-and-licence">Citation and licence</h1>
+<p>Xiang Zhao, <em>ferrofem: batched GPU finite-element/boundary-element
+micromagnetics for isolated and interacting grains</em>, version 0.1.0.
+<code>CITATION.cff</code> holds the current reference.</p>
+<p>The package is under the MIT licence. The three <code>.patch</code>
+files in <code>merrill_patches/</code> contain parts of MERRILL and are
+under the GNU AGPL v3. MERRILL itself is not included, and the package
+does not need it.</p>
+</main>
+</body>
+</html>

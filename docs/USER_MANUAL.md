@@ -61,7 +61,7 @@ Mx, My, Mz, iters = solver.relax_batch(Mx, My, Mz, B, tol=1e-4, maxit=800, tol_m
 - Memory: the dense solver stores (ΣN_i)² entries for all nodes of the calculation; the matrix-free solver does
   not, and is the one to use for large assemblies.
 - The same classes run on `device="cpu"`. For meshes below about 1,000 nodes one CPU thread is faster than a
-  T4 GPU unless many states are batched (paper, Table 7).
+  T4 GPU unless many states are batched (paper, Table S3).
 
 ## 4. Field histories with per-state acceptance
 
@@ -82,6 +82,14 @@ If any state remains above the tolerance it saves the states to `unresolved_<ses
 `RuntimeError` instead of advancing the field. Large coupled assemblies can need a larger `retry` (paper,
 Table 9: up to 4,714 continuation iterations at 400 platelets).
 
+With `MatrixFreeHybridGPUSolver` in both roles, a mixed-precision solver works with a reference state. The
+double-precision verifier supplies the magnetostatic potential of the current state, and single precision acts
+only on the change from it. The reference is renewed every `refresh` iterations (50 by default), in the same
+evaluation that tests the residual. Rounding errors then shrink as a state converges. `maxit` limits the
+iterations before double-precision continuation; states that switch during a field step can need 1,000 or more, so
+use a larger value (for example `maxit=1500`) for interacting assemblies. `refresh=None` relaxes the whole batch in
+one mixed-precision pass. The dense and block-diagonal solvers always do so.
+
 The stopping rule is evaluated over all nodes of a column. For a coupled assembly this is the whole cluster,
 so an individual grain can exceed the tolerance; check per-grain residuals where that matters.
 
@@ -90,6 +98,9 @@ so an individual grain can exceed the tolerance; check per-grain residuals where
 `make_model(..., materials_by_subdomain=..., demag_backend="hybrid")` couples all grains, with exact
 boundary-element blocks for near pairs and dipole + quadrupole moments for distant pairs. Check the near/far
 cut-off against the dense operator for a new geometry (paper, Section 5.6).
+
+Each grain can have its own crystal axes and constants. The batched solvers evaluate the anisotropy of all grains
+with the same constants in one step when the grains share no node, and use separate steps for the others.
 
 `ferrofem.multigrain.BlockDiagonalNonIntGPUSolver(plate_meshes, plate_rots, device, precision, material)` relaxes
 the same grains with all inter-grain terms removed, as tensors of shape (P, N_plate, K), and works with
