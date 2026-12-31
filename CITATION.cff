@@ -3,6 +3,8 @@ message: "If you use ferrofem, please cite the software version used in your cal
 type: software
 title: "ferrofem: batched GPU finite-element/boundary-element micromagnetics for isolated and interacting grains"
 version: "0.1.0"
+doi: 10.5281/zenodo.25835756
+date-released: "2026-12-31"
 authors:
   - family-names: Zhao
     given-names: Xiang

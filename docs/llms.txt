@@ -1,0 +1,25 @@
+# ferrofem
+
+> Open-source Python/PyTorch package for finite-element/boundary-element micromagnetics of magnetic grains, singly or in interacting groups. It relaxes many states in one batch on a CUDA GPU or a CPU, for hysteresis loops and first-order reversal curves (FORCs). MIT licence, version 0.1.0.
+
+Units are SI (metres, tesla, J/m³). Relaxation reports energies and gradients in k_BT. Batched relaxation needs PyTorch, on a CPU as well as on a GPU.
+
+Citation: Zhao, X. (2026). ferrofem: batched GPU finite-element/boundary-element micromagnetics for isolated and interacting grains (version 0.1.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.25835756
+
+## Docs
+
+- [Notes for AI agents](https://raw.githubusercontent.com/earthmagnetism/ferrofem/main/AGENTS.md): installation, a complete field sweep, conventions and points to check
+- [Tutorials](https://raw.githubusercontent.com/earthmagnetism/ferrofem/main/docs/web_intro.md): one grain, many fields at once, two interacting grains, a FORC diagram
+- [User manual](https://raw.githubusercontent.com/earthmagnetism/ferrofem/main/docs/USER_MANUAL.md): meshes, materials, solvers, field histories, FORC processing, LLG, transition paths, attempt frequencies
+- [Validation](https://raw.githubusercontent.com/earthmagnetism/ferrofem/main/docs/VALIDATION.md): commands and reference results
+
+## Source
+
+- [Repository](https://github.com/earthmagnetism/ferrofem): source code, examples and tests
+- [Citation file](https://raw.githubusercontent.com/earthmagnetism/ferrofem/main/CITATION.cff): machine-readable reference
+- [Software archive](https://doi.org/10.5281/zenodo.25835756): version 0.1.0 at Zenodo
+
+## Optional
+
+- [symbarrier](https://earthmagnetism.github.io/symbarrier/): barrier network of a single grain from its symmetry
+- [certbarrier](https://earthmagnetism.github.io/certbarrier/): upper bound on the barrier along a computed path

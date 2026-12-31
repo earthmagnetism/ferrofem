@@ -31,6 +31,19 @@ The [validation guide](https://github.com/earthmagnetism/ferrofem/blob/main/docs
 
 ## Citation and licence
 
-Xiang Zhao, *ferrofem: batched GPU finite-element/boundary-element micromagnetics for isolated and interacting grains*, version 0.1.0. `CITATION.cff` holds the current reference.
+Zhao, X. (2026). *ferrofem: batched GPU finite-element/boundary-element micromagnetics for isolated and interacting grains* (version 0.1.0) [Computer software]. Zenodo. [doi.org/10.5281/zenodo.25835756](https://doi.org/10.5281/zenodo.25835756)
+
+```bibtex
+@software{zhao2026ferrofem,
+  author    = {Zhao, Xiang},
+  title     = {ferrofem: batched {GPU} finite-element/boundary-element micromagnetics for isolated and interacting grains},
+  version   = {0.1.0},
+  year      = {2026},
+  publisher = {Zenodo},
+  doi       = {10.5281/zenodo.25835756}
+}
+```
+
+`CITATION.cff` holds the current reference. Notes for AI agents: [AGENTS.md](https://github.com/earthmagnetism/ferrofem/blob/main/AGENTS.md) and [llms.txt](llms.txt).
 
 The package is under the MIT licence. The three `.patch` files in `merrill_patches/` contain parts of MERRILL and are under the GNU AGPL v3. MERRILL itself is not included, and the package does not need it.
