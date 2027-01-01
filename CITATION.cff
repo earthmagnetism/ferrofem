@@ -9,6 +9,10 @@ authors:
   - family-names: Zhao
     given-names: Xiang
     orcid: "https://orcid.org/0000-0002-1168-3439"
+  - family-names: Chou
+    given-names: Yu-Min
+    affiliation: "Department of Ocean Science and Engineering, Southern University of Science and Technology, Shenzhen, China"
+    orcid: "https://orcid.org/0000-0002-6369-8456"
 repository-code: "https://github.com/earthmagnetism/ferrofem"
 license: MIT
 abstract: >-

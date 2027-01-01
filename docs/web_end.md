@@ -31,11 +31,11 @@ The [validation guide](https://github.com/earthmagnetism/ferrofem/blob/main/docs
 
 ## Citation and licence
 
-Zhao, X. (2026). *ferrofem: batched GPU finite-element/boundary-element micromagnetics for isolated and interacting grains* (version 0.1.0) [Computer software]. Zenodo. [doi.org/10.5281/zenodo.25835756](https://doi.org/10.5281/zenodo.25835756)
+Zhao, X., and Chou, Y.-M. (2026). *ferrofem: batched GPU finite-element/boundary-element micromagnetics for isolated and interacting grains* (version 0.1.0) [Computer software]. Zenodo. [doi.org/10.5281/zenodo.25835756](https://doi.org/10.5281/zenodo.25835756)
 
 ```bibtex
 @software{zhao2026ferrofem,
-  author    = {Zhao, Xiang},
+  author    = {Zhao, Xiang and Chou, Yu-Min},
   title     = {ferrofem: batched {GPU} finite-element/boundary-element micromagnetics for isolated and interacting grains},
   version   = {0.1.0},
   year      = {2026},

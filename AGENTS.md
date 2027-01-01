@@ -68,4 +68,4 @@ On a GPU use `device="cuda"`. Add `precision="mixed"` for the first solver only 
 
 The reference for work that uses ferrofem 0.1.0 (also in `CITATION.cff`):
 
-> Zhao, X. (2026). *ferrofem: batched GPU finite-element/boundary-element micromagnetics for isolated and interacting grains* (version 0.1.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.25835756
+> Zhao, X., and Chou, Y.-M. (2026). *ferrofem: batched GPU finite-element/boundary-element micromagnetics for isolated and interacting grains* (version 0.1.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.25835756

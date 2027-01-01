@@ -126,13 +126,13 @@ code and are distributed under the GNU Affero General Public License v3, not und
 If you use ferrofem, cite the version used in your calculations.
 GitHub reads the author and version from [CITATION.cff](CITATION.cff).
 
-> Zhao, X. (2026). *ferrofem: batched GPU finite-element/boundary-element micromagnetics for
+> Zhao, X., and Chou, Y.-M. (2026). *ferrofem: batched GPU finite-element/boundary-element micromagnetics for
 > isolated and interacting grains* (version 0.1.0) [Computer software]. Zenodo.
 > https://doi.org/10.5281/zenodo.25835756
 
 ```bibtex
 @software{zhao2026ferrofem,
-  author    = {Zhao, Xiang},
+  author    = {Zhao, Xiang and Chou, Yu-Min},
   title     = {ferrofem: batched {GPU} finite-element/boundary-element micromagnetics for isolated and interacting grains},
   version   = {0.1.0},
   year      = {2026},
