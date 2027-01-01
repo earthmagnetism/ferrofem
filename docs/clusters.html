@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ferrofem: interacting magnetite platelets</title>
+<style>
+:root{--ink:#1d2430;--soft:#5a6575;--line:#dfe4ea;--accent:#0b5f98;--panel:#f5f7f9;--bg:#fff}
+@media (prefers-color-scheme:dark){:root{--ink:#e4e8ee;--soft:#a3adba;--line:#343c47;--accent:#7dbbe6;--panel:#1e242c;--bg:#14181d}}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:76rem;padding:1.4rem 1.1rem 3rem;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1{font-size:1.5rem;margin:.3rem 0 .4rem}h2{font-size:1rem;margin:0 0 .4rem}
+p{margin:.3rem 0 .9rem;max-width:48rem}a{color:var(--accent)}.soft{color:var(--soft);font-size:.9rem}
+.row{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin:.6rem 0}
+button{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:.4rem .8rem;min-height:2.5rem;cursor:pointer}
+button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+button:focus-visible,input:focus-visible,canvas:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 20rem;gap:1.2rem}
+#view{position:relative;height:min(70vh,40rem);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+#gl{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#arrow{position:absolute;left:.4rem;top:.4rem;width:5rem;height:5rem;pointer-events:none}
+#msg{position:absolute;inset:auto 0 0 0;padding:.5rem .8rem;text-align:center;font-size:.9rem;color:var(--soft)}
+.ctl{display:grid;grid-template-columns:9.5rem minmax(0,1fr) 5.5rem;gap:.7rem;align-items:center;margin:.5rem 0}
+.ctl output{text-align:right;font-variant-numeric:tabular-nums}input[type=range]{width:100%;accent-color:var(--accent)}
+#num{font:inherit;width:4.5rem;min-height:2.5rem;padding:.3rem .5rem;text-align:center;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px}
+.side section{border-top:1px solid var(--line);padding:.7rem 0 .9rem}.side section:first-child{border-top:0;padding-top:0}
+.side canvas,.side img{width:100%;height:auto;display:block}.side img{background:#fff;border-radius:4px}
+#bar{height:.7rem;border-radius:3px;border:1px solid var(--line)}.ends{display:flex;justify-content:space-between;font-size:.85rem;color:var(--soft)}
+table{border-collapse:collapse;width:100%;margin:.6rem 0;font-size:.93rem;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:.4rem .6rem;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left;padding-left:0}.scroll{overflow-x:auto}
+@media (max-width:56rem){.main{grid-template-columns:minmax(0,1fr)}#view{height:60vh}.ctl{grid-template-columns:7rem minmax(0,1fr) 5rem}}
+</style>
+</head>
+<body>
+<p class="soft"><a href="index.html">ferrofem</a></p>
+<h1>Interacting magnetite platelets</h1>
+<p>Hexagonal magnetite platelets, about 215 nm across and 42 nm thick, with gaps of at least 6 nm. Every platelet has 868 nodes and acts on all the others. Follow the field from saturation to the reversed state, or select any platelet, by click or by number, to see its vortex.</p>
+<div class="row" id="sizes" role="group" aria-label="Number of platelets"></div>
+<div class="main">
+<div>
+<div id="view"><canvas id="gl" tabindex="0" aria-label="3D view of the platelets, coloured by magnetisation"></canvas><svg id="arrow" viewBox="-40 -40 80 80" aria-hidden="true"><line stroke="currentColor" stroke-width="3"/><path fill="currentColor"/><text font-size="13" fill="currentColor" text-anchor="middle">B &gt; 0</text></svg><div id="msg" role="status"></div></div>
+<div class="ctl"><label for="field">Applied field</label><input id="field" type="range" min="0" max="0" step="1" value="0"><output id="fieldv"></output></div>
+<div class="ctl"><label for="peel">Show from centre</label><input id="peel" type="range" min="10" max="100" step="1" value="100"><output id="peelv">100%</output></div>
+<div class="row"><button id="play">Play</button><button id="reset">Reset view</button>
+<span role="group" aria-label="Colour" class="row" style="margin:0"><button data-mode="0" aria-pressed="true">Along the field</button><button data-mode="1" aria-pressed="false">Along the platelet axis</button></span></div>
+<div id="bar"></div><div class="ends"><span id="lo"></span><span>0</span><span id="hi"></span></div>
+</div>
+<div class="side">
+<section><h2 id="loopt">Hysteresis loop</h2><canvas id="loop" width="640" height="440"></canvas><div class="soft" id="mval"></div></section>
+<section><h2>Platelet</h2><div class="row" style="margin:.2rem 0 .5rem"><button id="prev" aria-label="Previous platelet">‹</button><input id="num" type="number" min="1" value="1" inputmode="numeric" aria-label="Platelet number"><button id="next" aria-label="Next platelet">›</button><span class="soft" id="of"></span><button id="alone" aria-pressed="false">Show alone</button></div><canvas id="plate" width="640" height="560"></canvas><div class="soft">One hexagonal face, seen along the platelet axis. Arrows show the in-plane magnetisation, colour the part along the axis.</div></section>
+<section><h2>FORC diagram</h2><img id="forc" alt=""><div class="soft" id="forcn"></div></section>
+</div>
+</div>
+<h2 style="margin-top:1.4rem">Calculations</h2>
+<div class="scroll"><table id="cost"><thead><tr><th>Platelets</th><th>Nodes</th><th>GPU</th><th>Stored states</th><th>Peak GPU memory</th><th>Time</th></tr></thead><tbody></tbody></table></div>
+<p class="soft" id="note"></p>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const COL=[[[.13,.40,.67],[.96,.96,.96],[.70,.09,.17]],[[.33,.15,.53],[.96,.96,.96],[.70,.35,.02]]];
+const css=c=>`rgb(${c.map(v=>Math.round(255*v)).join()})`;
+const ramp=(t,m)=>{const[a,b,c]=COL[m];return t<0?b.map((v,i)=>v+(a[i]-v)*-t):b.map((v,i)=>v+(c[i]-v)*t)};
+const S={size:null,k:0,mode:0,peel:1,sel:0,yaw:.7,pitch:.35,zoom:1,data:{}};
+let META,cv=$("gl"),gl=cv.getContext("webgl2",{antialias:true,preserveDrawingBuffer:false}),P,pick,timer=0,loadId=0;
+
+const VS=`#version 300 es
+in vec3 p;in vec2 o;in float id;in vec3 c;in vec3 ax;
+uniform mat3 R;uniform vec2 asp;uniform float zoom,peel,sel;uniform vec3 u,off;uniform float scale,grow;uniform int mode;
+out float t;out vec3 q;flat out float fid;out float hide;
+vec3 dec(vec2 e){vec3 v=vec3(e,1.-abs(e.x)-abs(e.y));if(v.z<0.)v.xy=(1.-abs(v.yx))*vec2(v.x>=0.?1.:-1.,v.y>=0.?1.:-1.);return normalize(v);}
+void main(){vec3 m=dec(o);t=mode==0?dot(m,u):dot(m,ax);q=R*((mix(c,p,grow)-off)*scale);fid=id;hide=length(c)>peel?1.:0.;
+float w=3.4-q.z*zoom;gl_Position=vec4(q.xy*zoom*3.1*asp,(2.-q.z)*.25*w-.02,w);}`;
+const FS=`#version 300 es
+precision highp float;in float t;in vec3 q;flat in float fid;in float hide;uniform vec3 lo,mi,hi;uniform float sel;uniform int picking,pass;out vec4 f;
+void main(){bool me=abs(fid-sel)<.5;if(pass>0?!me:hide>.5&&!me)discard;
+if(pass==2){f=vec4(.95,.66,0.,1.);return;}
+if(picking==1){float i=fid+1.;f=vec4(mod(i,256.)/255.,floor(i/256.)/255.,0.,1.);return;}
+vec3 n=normalize(cross(dFdx(q),dFdy(q)));float l=.62+.38*abs(dot(n,normalize(vec3(.35,.45,.82))));
+vec3 c=t<0.?mix(mi,lo,-t):mix(mi,hi,t);f=vec4(c*l,1.);}`;
+
+function prog(){const mk=(t,s)=>{const h=gl.createShader(t);gl.shaderSource(h,s);gl.compileShader(h);if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(h));return h};
+const g=gl.createProgram();gl.attachShader(g,mk(gl.VERTEX_SHADER,VS));gl.attachShader(g,mk(gl.FRAGMENT_SHADER,FS));gl.linkProgram(g);
+P={g,a:{},u:{}};for(const n of["p","o","id","c","ax"])P.a[n]=gl.getAttribLocation(g,n);
+for(const n of["R","asp","zoom","peel","sel","u","mode","lo","mi","hi","picking","pass","off","scale","grow"])P.u[n]=gl.getUniformLocation(g,n)}
+
+const dec=(a,b)=>{let x=a/127,y=b/127,z=1-Math.abs(x)-Math.abs(y);if(z<0){const X=x;x=(1-Math.abs(y))*(x>=0?1:-1);y=(1-Math.abs(X))*(y>=0?1:-1)}const n=Math.hypot(x,y,z);return[x/n,y/n,z/n]};
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],nrm=a=>{const l=Math.hypot(...a);return a.map(v=>v/l)},cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+
+async function bin(u){const r=await fetch(u);if(!r.ok)throw Error(r.status);return r.arrayBuffer()}
+async function need(n,k){const d=S.data[n];if(!(d.st[k] instanceof Int8Array)){d.st[k]??=bin(`${META.clusters[n].dir}/${String(k).padStart(3,"0")}.bin`);try{d.st[k]=new Int8Array(await d.st[k])}catch(e){d.st[k]=undefined;throw e}}return d.st[k]}
+async function ahead(n){const t=META.clusters[n].states.length;for(let r=0;r<t;r++)for(const k of[S.k+r,S.k-r]){if(S.size!==n)return;if(k>=0&&k<t)try{await need(n,k)}catch(e){return}}}
+async function load(n){const c=META.clusters[n],id=++loadId;
+if(!S.data[n]){if(id===loadId)$("msg").textContent=`Loading ${n} platelets`;const geo=await bin(`${c.dir}/geometry.bin`);
+const V=META.nv,N=c.n*V,pos=new Float32Array(N*3),raw=new Int16Array(geo);
+for(let i=0;i<raw.length;i++)pos[i]=raw[i]/32767;
+const ids=new Float32Array(N),cen=new Float32Array(N*3),ax=new Float32Array(N*3),axes=[],cs=[];let rmax=0;
+for(let g=0;g<c.n;g++){const at=k=>{const j=3*(g*V+k);return[pos[j],pos[j+1],pos[j+2]]},C=[0,0,0];
+for(let k=0;k<V;k++){const v=at(k);for(let d=0;d<3;d++)C[d]+=v[d]/V}
+let A=nrm(sub(at(META.pair[0]),at(META.pair[1])));if(dot(A,META.u)<0)A=A.map(v=>-v);axes.push(A);cs.push(C);rmax=Math.max(rmax,Math.hypot(...C));
+for(let k=0;k<V;k++){const j=g*V+k;ids[j]=g;cen.set(C,3*j);ax.set(A,3*j)}}
+const T=META.tri.length,idx=new Uint32Array(c.n*T);for(let g=0;g<c.n;g++)for(let k=0;k<T;k++)idx[g*T+k]=META.tri[k]+g*V;
+let rp=0;for(let k=0;k<V;k++)rp=Math.max(rp,Math.hypot(pos[3*k]-cs[0][0],pos[3*k+1]-cs[0][1],pos[3*k+2]-cs[0][2]));const d={N,pos,axes,cs,rmax,rp,st:[]};
+if(gl){d.vao=gl.createVertexArray();gl.bindVertexArray(d.vao);
+const up=(a,arr,s)=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,arr,gl.STATIC_DRAW);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,s,gl.FLOAT,false,0,0)};
+up(P.a.p,pos,3);up(P.a.id,ids,1);up(P.a.c,cen,3);up(P.a.ax,ax,3);
+d.mb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,d.mb);gl.bufferData(gl.ARRAY_BUFFER,N*2,gl.DYNAMIC_DRAW);gl.enableVertexAttribArray(P.a.o);gl.vertexAttribPointer(P.a.o,2,gl.BYTE,true,0,0);
+const eb=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,eb);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,idx,gl.STATIC_DRAW);d.count=idx.length;gl.bindVertexArray(null)}
+S.data[n]=d}
+return id===loadId}
+
+const near=(n,t)=>META.clusters[n].states.reduce((b,s,i,a)=>Math.abs(s[0]-t)<Math.abs(a[b][0]-t)?i:b,0);
+async function choose(n){const t0=S.size?META.clusters[S.size].states[S.k][0]:META.clusters[n].start;
+S.want=n;for(const b of $("sizes").children)b.setAttribute("aria-pressed",b.dataset.n===n);
+try{if(!await load(n))return;await need(n,near(n,t0))}catch(e){$("msg").textContent="The data file could not be loaded.";return}
+$("msg").textContent=gl?"Drag to turn, scroll or pinch to zoom, click a platelet to select it, or enter its number":"This browser does not provide WebGL 2, so the 3D view is not shown.";
+const c=META.clusters[n];if(n!==S.want)return;S.size=n;S.k=near(n,t0);
+$("field").max=c.states.length-1;S.sel=Math.min(S.sel,c.n-1);
+$("loopt").textContent=c.loop_title;$("forc").src=c.forc;$("forc").alt=`FORC diagram of ${n} platelets`;$("forcn").textContent=c.forc_note;state();ahead(n)}
+
+async function state(){const n=S.size,k=S.k;try{await need(n,k)}catch(e){$("msg").textContent="The data file could not be loaded.";return}if(S.size!==n||S.k!==k)return;const c=META.clusters[S.size],d=S.data[S.size],[B,M]=c.states[S.k];$("field").value=S.k;
+$("fieldv").textContent=`${fmt(B)} mT`;$("mval").textContent=`${c.n} platelets, M/Ms = ${M.toFixed(3).replace("-","−")}`;
+if(gl){gl.bindBuffer(gl.ARRAY_BUFFER,d.mb);gl.bufferSubData(gl.ARRAY_BUFFER,0,d.st[S.k])}draw();drawLoop();drawPlate()}
+const fmt=v=>(Math.abs(v)<.05?"0":(v>0?"+":"−")+Math.abs(v).toFixed(Math.abs(v%1)>.05?1:0));
+
+function rot(){const a=Math.cos(S.yaw),b=Math.sin(S.yaw),c=Math.cos(S.pitch),s=Math.sin(S.pitch);return[a,s*b,-c*b,0,c,s,b,-s*a,c*a]}
+function arrow(){const R=rot(),u=META.u,x=26*(R[0]*u[0]+R[3]*u[1]+R[6]*u[2]),y=-26*(R[1]*u[0]+R[4]*u[1]+R[7]*u[2]),l=Math.hypot(x,y)||1,c=x/l,s=y/l,[L,H,T]=$("arrow").children;
+L.setAttribute("x1",-x*.8);L.setAttribute("y1",-y*.8);L.setAttribute("x2",x*.7);L.setAttribute("y2",y*.7);H.setAttribute("d",l<5?"":`M${x+c*3} ${y+s*3}L${x-c*9-s*6} ${y-s*9+c*6}L${x-c*9+s*6} ${y-s*9-c*6}Z`);T.setAttribute("x",-s*15+(Math.abs(c)<.5?8:0));T.setAttribute("y",c*15+4)}
+function draw(picking){if(!gl||!S.size)return;if(!picking)arrow();const d=S.data[S.size],r=Math.min(devicePixelRatio||1,2),W=Math.round(cv.clientWidth*r),H=Math.round(cv.clientHeight*r);
+if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
+const dark=matchMedia("(prefers-color-scheme:dark)").matches;gl.viewport(0,0,W,H);picking?gl.clearColor(0,0,0,0):dark?gl.clearColor(.08,.094,.114,1):gl.clearColor(1,1,1,1);
+gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.useProgram(P.g);
+const u=P.u,k=COL[S.mode];gl.uniformMatrix3fv(u.R,false,rot());gl.uniform2f(u.asp,Math.min(1,H/W),Math.min(1,W/H));gl.uniform1f(u.zoom,S.zoom);gl.uniform1f(u.peel,S.peel*d.rmax+1e-4);gl.uniform1f(u.sel,S.sel);
+gl.uniform3fv(u.u,META.u);gl.uniform1i(u.mode,S.mode);gl.uniform3fv(u.lo,k[0]);gl.uniform3fv(u.mi,k[1]);gl.uniform3fv(u.hi,k[2]);gl.uniform1i(u.picking,picking?1:0);
+gl.bindVertexArray(d.vao);const c=S.alone?d.cs[S.sel]:[0,0,0],T=META.tri.length;gl.uniform3fv(u.off,c);gl.uniform1f(u.scale,S.alone?.68/d.rp:1);gl.uniform1f(u.grow,1);gl.uniform1i(u.pass,S.alone?1:0);
+gl.drawElements(gl.TRIANGLES,d.count,gl.UNSIGNED_INT,0);
+if(!S.alone&&!picking){gl.enable(gl.CULL_FACE);gl.cullFace(gl.FRONT);gl.uniform1f(u.grow,1.1);gl.uniform1i(u.pass,2);gl.drawElements(gl.TRIANGLES,T,gl.UNSIGNED_INT,4*T*S.sel);gl.disable(gl.CULL_FACE)}
+gl.bindVertexArray(null)}
+function select(x,y){if(!gl||!S.size)return;const r=cv.width/cv.clientWidth,px=new Uint8Array(4),W=cv.width,H=cv.height;
+if(!pick||pick.W!==W||pick.H!==H){pick={W,H,f:gl.createFramebuffer(),t:gl.createTexture(),d:gl.createRenderbuffer()};gl.bindTexture(gl.TEXTURE_2D,pick.t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,W,H,0,gl.RGBA,gl.UNSIGNED_BYTE,null);gl.bindRenderbuffer(gl.RENDERBUFFER,pick.d);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,W,H);gl.bindFramebuffer(gl.FRAMEBUFFER,pick.f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,pick.t,0);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,pick.d)}
+gl.bindFramebuffer(gl.FRAMEBUFFER,pick.f);draw(true);gl.readPixels(Math.round(x*r),Math.round(H-1-y*r),1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+const i=px[0]+256*px[1]-1;if(i>=0)S.sel=i;draw();drawPlate()}
+
+const sty=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function drawLoop(){const c=META.clusters[S.size],k=$("loop"),g=k.getContext("2d"),L=88,R=622,T=18,Bt=372;g.clearRect(0,0,640,440);
+const mx=250,X=b=>L+(R-L)*(b+mx)/(2*mx),Y=m=>(T+Bt)/2-(Bt-T)/2*m;g.font="24px system-ui,sans-serif";g.lineWidth=2;g.strokeStyle=sty("--line");g.fillStyle=sty("--soft");
+g.beginPath();g.moveTo(L,Y(0));g.lineTo(R,Y(0));g.moveTo(X(0),T);g.lineTo(X(0),Bt);g.strokeRect(L,T,R-L,Bt-T);g.stroke();
+g.textAlign="center";for(const b of[-200,-100,0,100,200])g.fillText(String(b).replace("-","−"),X(b),Bt+28);g.fillText("Field (mT)",(L+R)/2,Bt+60);
+g.textAlign="right";for(const m of[-1,0,1])g.fillText(String(m).replace("-","−"),L-10,Y(m)+(m===1?18:m===-1?0:8));g.save();g.translate(24,(T+Bt)/2);g.rotate(-Math.PI/2);g.textAlign="center";g.fillText("M / Ms",0,0);g.restore();
+g.strokeStyle=sty("--soft");g.lineWidth=2.5;for(const b of c.loop){g.beginPath();b.forEach((v,i)=>i?g.lineTo(X(v[0]),Y(v[1])):g.moveTo(X(v[0]),Y(v[1])));g.stroke()}
+const s=c.states[S.k];g.fillStyle=sty("--accent");g.beginPath();g.arc(X(s[0]),Y(s[1]),10,0,7);g.fill()}
+function drawPlate(){const d=S.data[S.size],V=META.nv,g=S.sel,k=$("plate"),x=k.getContext("2d");x.clearRect(0,0,640,560);
+const at=i=>{const j=3*(g*V+i);return[d.pos[j],d.pos[j+1],d.pos[j+2]]},m=i=>{const j=2*(g*V+i),s=d.st[S.k];return dec(s[j],s[j+1])};
+const A=d.axes[g],F=META.face,C=[0,0,0];for(const i of F){const v=at(i);for(let q=0;q<3;q++)C[q]+=v[q]/F.length}
+const e1=nrm(sub(at(META.corner),C)),e2=cross(A,e1);let R=0;const p=F.map(i=>{const v=sub(at(i),C),a=dot(v,e1),b=dot(v,e2);R=Math.max(R,Math.hypot(a,b));return[a,b]});
+const s=265/R,PX=F.map((_,i)=>[320+p[i][0]*s,280-p[i][1]*s]),ms=F.map(m),where=new Map(F.map((v,i)=>[v,i]));
+for(const t of META.ftri){const i=t.map(v=>where.get(v)),c=(dot(ms[i[0]],A)+dot(ms[i[1]],A)+dot(ms[i[2]],A))/3;x.fillStyle=x.strokeStyle=css(ramp(c,1));x.beginPath();i.forEach((v,q)=>q?x.lineTo(...PX[v]):x.moveTo(...PX[v]));x.closePath();x.fill();x.lineWidth=1;x.stroke()}
+x.strokeStyle=x.fillStyle="#111";x.lineWidth=2.2;const l=27;
+for(const[i,q]of PX.entries()){const a=dot(ms[i],e1)*l,b=-dot(ms[i],e2)*l,h=Math.hypot(a,b);if(h<4)continue;const[X,Y]=[q[0]+a/2,q[1]+b/2];x.beginPath();x.moveTo(q[0]-a/2,q[1]-b/2);x.lineTo(X,Y);x.stroke();
+const w=8*h/l,c=a/h,v=b/h;x.beginPath();x.moveTo(X+c*3,Y+v*3);x.lineTo(X-c*w-v*w*.55,Y-v*w+c*w*.55);x.lineTo(X-c*w+v*w*.55,Y-v*w-c*w*.55);x.fill()}
+$("num").value=g+1;$("num").max=META.clusters[S.size].n;$("of").textContent=`of ${META.clusters[S.size].n}`}
+function legend(){$("bar").style.background=`linear-gradient(90deg,${COL[S.mode].map(css).join()})`;$("lo").textContent=S.mode?"−1, axis":"−1, against the field axis";$("hi").textContent=S.mode?"axis, +1":"along the field axis, +1"}
+
+const ptr=new Map();let moved=0,pd=0;
+cv.addEventListener("pointerdown",e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.offsetX,e.offsetY]);moved=ptr.size>1?99:0;pd=0});
+cv.addEventListener("pointermove",e=>{const a=ptr.get(e.pointerId);if(!a)return;const b=[e.offsetX,e.offsetY];ptr.set(e.pointerId,b);
+if(ptr.size===1){const dx=b[0]-a[0],dy=b[1]-a[1];moved+=Math.abs(dx)+Math.abs(dy);S.yaw+=dx*.008;S.pitch=Math.max(-1.55,Math.min(1.55,S.pitch+dy*.008))}
+else{const[p,q]=[...ptr.values()],h=Math.hypot(p[0]-q[0],p[1]-q[1]);if(pd)zoom(h/pd);pd=h}requestAnimationFrame(()=>draw())});
+for(const n of["pointerup","pointercancel"])cv.addEventListener(n,e=>{const a=ptr.get(e.pointerId);ptr.delete(e.pointerId);pd=0;if(n==="pointerup"&&a&&moved<6)select(...a)});
+const zoom=f=>S.zoom=Math.max(.6,Math.min(3,S.zoom*f));
+cv.addEventListener("wheel",e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.0015));requestAnimationFrame(()=>draw())},{passive:false});
+cv.addEventListener("keydown",e=>{const k={ArrowLeft:[-.1,0],ArrowRight:[.1,0],ArrowUp:[0,-.1],ArrowDown:[0,.1]}[e.key];if(k){S.yaw+=k[0];S.pitch=Math.max(-1.55,Math.min(1.55,S.pitch+k[1]))}else if(e.key==="+")zoom(1.1);else if(e.key==="-")zoom(1/1.1);else return;e.preventDefault();draw()});
+const stop=()=>{clearInterval(timer);timer=0;$("play").textContent="Play"};
+const go=i=>{if(!S.size)return;const n=META.clusters[S.size].n;S.sel=(i%n+n)%n;draw();drawPlate()};
+$("prev").onclick=()=>go(S.sel-1);$("next").onclick=()=>go(S.sel+1);
+$("num").onchange=e=>{const n=META.clusters[S.size]?.n,v=Math.round(+e.target.value);if(n&&v>=1)go(Math.min(v,n)-1);else e.target.value=S.sel+1};
+$("alone").onclick=e=>{S.alone=!S.alone;e.target.setAttribute("aria-pressed",S.alone);draw()};
+$("field").oninput=e=>{stop();if(S.size){S.k=+e.target.value;state()}};
+$("peel").oninput=e=>{S.peel=e.target.value/100;$("peelv").textContent=e.target.value+"%";draw()};
+$("reset").onclick=()=>{S.yaw=.7;S.pitch=.35;S.zoom=1;S.peel=1;$("peel").value=100;$("peelv").textContent="100%";draw()};
+$("play").onclick=()=>{if(timer)return stop();if(!S.size)return;const n=()=>META.clusters[S.size].states.length;if(S.k===n()-1)S.k=-1;$("play").textContent="Pause";timer=setInterval(()=>{if(!(S.data[S.size].st[S.k] instanceof Int8Array))return;if(S.k>=n()-1)return stop();S.k++;state()},220)};
+document.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{S.mode=+b.dataset.mode;document.querySelectorAll("[data-mode]").forEach(v=>v.setAttribute("aria-pressed",v===b));legend();draw()});
+addEventListener("resize",()=>draw());matchMedia("(prefers-color-scheme:dark)").addEventListener("change",()=>{if(S.size)state()});
+(async()=>{try{META=await(await fetch("clusters/clusters.json")).json()}catch(e){$("msg").textContent="Open this page through a web server; the data files cannot be read from a local file.";return}
+if(gl)prog();legend();$("note").textContent=META.note;
+for(const n of Object.keys(META.clusters)){const c=META.clusters[n],b=document.createElement("button");b.textContent=`${n} platelets`;b.dataset.n=n;b.onclick=()=>{stop();choose(n)};$("sizes").append(b);
+const r=document.createElement("tr");for(const v of c.row){const d=document.createElement("td");d.textContent=v;r.append(d)}$("cost").tBodies[0].append(r)}
+const h=location.hash.slice(1);choose(META.clusters[h]?h:Object.keys(META.clusters).pop())})();
+</script>
+</body>
+</html>

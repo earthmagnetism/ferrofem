@@ -16,16 +16,18 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 system-ui,-ap
 header,main{grid-column:2;min-width:0}
 header h1{font-size:2.1rem;margin:0}
 header .subtitle{color:var(--soft);font-size:1.1rem;margin:.2rem 0 .8rem}
-header nav a{margin-right:1.2rem}
+header nav{display:flex;flex-wrap:wrap;gap:.2rem 1.2rem}
 #TOC{grid-column:1;grid-row:1/span 2;position:sticky;top:2rem;align-self:start;max-height:calc(100vh - 4rem);overflow:auto;font-size:.9rem;border-right:1px solid var(--line);padding-right:1rem}
 #TOC ul{list-style:none;margin:0;padding:0}#TOC ul ul{padding-left:.9rem}#TOC li{margin:.3rem 0}#TOC a{color:var(--soft);text-decoration:none}#TOC a:hover{color:var(--accent)}
 a{color:var(--accent)}
 main h1{font-size:1.5rem;margin:2.8rem 0 .8rem;padding-top:1rem;border-top:1px solid var(--line)}
 main h2{font-size:1.15rem;margin:2rem 0 .5rem}
 code{font:.88em/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--code);padding:.1em .3em;border-radius:4px}
+:not(pre)>code{overflow-wrap:anywhere}
 pre{background:var(--code);border:1px solid var(--line);border-radius:6px;padding:.9rem 1rem;overflow-x:auto}pre code{background:none;padding:0}
 table{border-collapse:collapse;width:100%;font-size:.93rem;margin:1rem 0;display:block;overflow-x:auto}
 th,td{text-align:left;vertical-align:top;padding:.45rem .8rem .45rem 0;border-bottom:1px solid var(--line)}
+main img{max-width:100%;height:auto}
 figure{margin:1.6rem 0}figure img{width:100%;height:auto}figcaption{color:var(--soft);font-size:.9rem}
 dt{margin-top:1rem;overflow-wrap:anywhere}dd{margin:.2rem 0 0 1.2rem}
 @media (max-width:62rem){body{display:block;padding:1.4rem 1.1rem 4rem}#TOC{position:static;max-height:none;border:1px solid var(--line);border-radius:6px;padding:.8rem 1rem;margin:1.4rem 0}}
@@ -38,10 +40,12 @@ dt{margin-top:1rem;overflow-wrap:anywhere}dd{margin:.2rem 0 0 1.2rem}
 <h1>ferrofem</h1>
 <p class="subtitle">Batched finite-element/boundary-element
 micromagnetics for isolated and interacting grains</p>
-<nav><a href="https://github.com/earthmagnetism/ferrofem">Source code</a><a href="https://github.com/earthmagnetism/ferrofem/releases">Releases</a><a href="vortex.html">3D example</a><a href="https://earthmagnetism.github.io/symbarrier/">symbarrier</a><a href="https://earthmagnetism.github.io/certbarrier/">certbarrier</a></nav>
+<nav><a href="https://github.com/earthmagnetism/ferrofem">Source code</a><a href="https://github.com/earthmagnetism/ferrofem/releases">Releases</a><a href="clusters.html">Interacting platelets</a><a href="vortex.html">Vortex in a sphere</a><a href="https://earthmagnetism.github.io/symbarrier/">symbarrier</a><a href="https://earthmagnetism.github.io/certbarrier/">certbarrier</a></nav>
 </header>
 <nav id="TOC" aria-label="Contents">
 <ul>
+<li><a href="#interactive-examples"
+id="toc-interactive-examples">Interactive examples</a></li>
 <li><a href="#installation" id="toc-installation">Installation</a></li>
 <li><a href="#how-it-works" id="toc-how-it-works">How it works</a></li>
 <li><a href="#tutorials" id="toc-tutorials">Tutorials</a>
@@ -113,10 +117,18 @@ platelets, averaged over four field directions, computed from the
 measurements supplied with the source code (smoothing factor
 6).</figcaption>
 </figure>
-<p>The <a href="vortex.html">3D example</a> shows the vortex of a 120 nm
+<h1 id="interactive-examples">Interactive examples</h1>
+<p><a href="clusters.html"><img src="clusters/preview.png"
+alt="Thirty interacting magnetite platelets at −20 mT on the descending branch. Red and blue show the magnetisation along and against the field axis." /></a></p>
+<ul>
+<li><a href="clusters.html">Interacting platelets</a>: 30 magnetite
+platelets, 26,040 nodes, followed from +250 to −250 mT. Any platelet can
+be selected to see its vortex.</li>
+<li><a href="vortex.html">Vortex in a sphere</a>: a 120 nm magnetite
 sphere, which can be turned and cut. The page was written by
 <code>export_html</code> and loads the three.js library from
-unpkg.com.</p>
+unpkg.com.</li>
+</ul>
 <h1 id="installation">Installation</h1>
 <pre><code>git clone https://github.com/earthmagnetism/ferrofem.git
 cd ferrofem

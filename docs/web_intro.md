@@ -2,7 +2,12 @@
 
 ![Three calculations with ferrofem. (a) Vortex state in a 100 nm magnetite sphere, seen in the central plane; arrows show the in-plane magnetisation and colour the out-of-plane part. (b) Descending branch of the same sphere for four field directions, relaxed as one batch. (c) FORC diagram of 30 interacting magnetite platelets, averaged over four field directions, computed from the measurements supplied with the source code (smoothing factor 6).](overview.svg)
 
-The [3D example](vortex.html) shows the vortex of a 120 nm sphere, which can be turned and cut. The page was written by `export_html` and loads the three.js library from unpkg.com.
+## Interactive examples
+
+[![Thirty interacting magnetite platelets at −20 mT on the descending branch. Red and blue show the magnetisation along and against the field axis.](clusters/preview.png)](clusters.html)
+
+- [Interacting platelets](clusters.html): 30 magnetite platelets, 26,040 nodes, followed from +250 to −250 mT. Any platelet can be selected to see its vortex.
+- [Vortex in a sphere](vortex.html): a 120 nm magnetite sphere, which can be turned and cut. The page was written by `export_html` and loads the three.js library from unpkg.com.
 
 ## Installation
 

@@ -2,6 +2,8 @@ include CITATION.cff docs/VALIDATION.md
 include examples/cuda/*.py examples/cuda/reference/*.json examples/cuda/reference/*.csv
 include LICENSE README.md docs/USER_MANUAL.md
 include docs/index.html docs/vortex.html docs/overview.svg docs/overview.py
+include docs/clusters.html docs/clusters.py docs/clusters/clusters.json docs/clusters/*.png
+recursive-include docs/clusters *.bin
 include docs/web_intro.md docs/web_end.md docs/template.html docs/style.css docs/build.sh
 include examples/quickstart_cpu.py
 include examples/reference/*.csv
